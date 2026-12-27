@@ -2,6 +2,8 @@
 
 Turn your resume into a career roadmap.
 
+🌐 Live Demo: skill-pilott.netlify.app
+
 📖 About the Project
 
 SkillPilot is a full-stack college project, hosted on Netlify with a Supabase backend. It reads the text of your resume, finds your skills, compares them with a target career and ranks what to learn next. Skills are detected by keyword matching, and ranking uses a transparent scoring formula.
