@@ -1,0 +1,3038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SkillPilot finds the skills in your resume, compares them with a target career and ranks what to learn next.">
+  <title>SkillPilot — Skill-to-Job Intelligence Engine</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%23f97316'/%3E%3Cpath d='M12 6h15l9 9v27a2.5 2.5 0 0 1-2.5 2.5h-21.5A2.5 2.5 0 0 1 9.5 42V8.5A2.5 2.5 0 0 1 12 6z' fill='%23fff'/%3E%3Cpath d='M15 36l6-7 5 4.5 7.5-10' fill='none' stroke='%230f1535' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+/* ===== SkillPilot styles =====
+   Palette: cream/white backgrounds, orange/yellow highlights, dark navy text.
+   Every colour is a variable below. Change them here and the whole site follows. */
+
+:root {
+  --navy: #0f1535;
+  --navy-2: #1c2552;
+  --accent: #f59e0b;            /* yellow-orange */
+  --accent-2: #f97316;          /* orange */
+  --grad: linear-gradient(135deg, #fbbf24, #f97316);
+  --on-accent: #0f1535;         /* text on orange buttons (dark = readable) */
+  --bg: #fdf8ee;                /* cream */
+  --card: #ffffff;
+  --text: #1b2340;
+  --muted: #5a6180;
+  --line: #efe4cd;
+  --field-line: #9a8b66;
+  --accent-text: #b4530a;       /* orange text that stays readable on white */
+  --focus: #c2410c;
+  --good: #136c42;
+  --warn: #a8410a;
+  --bad: #b3261e;
+  --chip-bg: #fdecc8;
+  --chip-fg: #6b3f00;
+  --miss-bg: #ffe4d1;
+  --have-bg: #dff3e7;
+  --part-bg: #fff4c2;
+  --part-fg: #6f5300;
+  --bad-bg: #ffe6e2;
+  --done-bg: #f3fbf6;
+  --done-line: #9bd7b8;
+  --hover-bg: #fbf1dc;
+  --notice-bg: #fff3cd;
+  --notice-line: #f0d98a;
+  --notice-fg: #6b4e00;
+  --radius: 16px;
+  --shadow: 0 4px 16px rgba(15, 21, 53, 0.07);
+}
+
+/* Dark mode: same names, different values */
+[data-theme="dark"] {
+  --bg: #0d1330;
+  --card: #161d40;
+  --text: #f2f4ff;
+  --muted: #b0b8da;
+  --line: #2a3263;
+  --field-line: #6a74a8;
+  --accent-text: #ffb454;
+  --focus: #fbbf24;
+  --good: #62d79d;
+  --warn: #ffb27a;
+  --bad: #ff8f86;
+  --chip-bg: #3a2e12;
+  --chip-fg: #ffd98a;
+  --miss-bg: #3d2415;
+  --have-bg: #15372a;
+  --part-bg: #3a3212;
+  --part-fg: #ffe27a;
+  --bad-bg: #3d1f1f;
+  --done-bg: #112a20;
+  --done-line: #2f6b4f;
+  --hover-bg: #1d2650;
+  --notice-bg: #33290d;
+  --notice-line: #6b5a1c;
+  --notice-fg: #f3dc8a;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  transition: background 0.3s, color 0.3s;
+}
+button, select, textarea, input { font: inherit; }
+code { background: var(--hover-bg); padding: 1px 6px; border-radius: 6px; font-size: 0.9em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+.sidebar :focus-visible, .menu-btn:focus-visible { outline-color: #fbbf24; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 100;
+  background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 10px;
+}
+.skip-link:focus { top: 12px; }
+
+/* ===== Sidebar ===== */
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; width: 260px;
+  background: var(--navy); color: #fff;
+  padding: 24px 16px; display: flex; flex-direction: column; gap: 22px;
+  z-index: 20; transition: transform 0.3s ease; overflow-y: auto;
+}
+.logo { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+.logo-mark {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--grad);
+  display: grid; place-items: center;
+}
+.logo strong { display: block; font-size: 1.15rem; }
+.logo small { color: #c3cbee; font-size: 0.75rem; }
+
+.sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  background: none; border: 0; color: #d3d9f3;
+  padding: 12px 14px; border-radius: 12px; cursor: pointer; text-align: left;
+  transition: background 0.2s, color 0.2s;
+}
+.nav-item svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav-item:hover { background: var(--navy-2); color: #fff; }
+.nav-item.active { background: var(--grad); color: var(--on-accent); font-weight: 700; }
+.nav-item.locked { opacity: 0.6; }
+.nav-item.locked::after { content: "Locked"; margin-left: auto; font-size: 0.7rem; border: 1px solid #7b86c0; border-radius: 999px; padding: 1px 8px; }
+
+.backend-status { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #d3d9f3; padding: 0 8px; margin-top: auto; }
+.backend-status i { width: 10px; height: 10px; border-radius: 50%; background: #9aa3cf; flex: none; }
+.backend-status[data-state="ok"] i { background: #4ade80; }
+.backend-status[data-state="down"] i { background: #f87171; }
+.backend-status[data-state="local"] i { background: #fbbf24; }
+.side-note { font-size: 0.8rem; color: #c3cbee; padding: 0 8px; margin-top: -10px; }
+.side-btns { display: flex; flex-direction: column; gap: 8px; }
+.reset-btn {
+  background: none; border: 1px solid #5b66a3; color: #e3e7fa;
+  border-radius: 10px; padding: 9px; cursor: pointer; transition: background 0.2s;
+}
+.reset-btn:hover { background: var(--navy-2); }
+
+.menu-btn {
+  display: none; position: fixed; top: 12px; left: 12px; z-index: 30;
+  width: 44px; height: 44px; border-radius: 12px; border: 0;
+  background: var(--navy); color: #fff; font-size: 1.3rem; cursor: pointer;
+}
+
+/* ===== Main content ===== */
+.content { margin-left: 260px; padding: 36px 40px 60px; max-width: 1200px; outline: none; }
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.35s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.page-head { margin-bottom: 24px; }
+.page-head h1 { font-size: 1.75rem; line-height: 1.25; }
+.page-head p, .muted { color: var(--muted); }
+.section-title { font-size: 1.15rem; margin: 32px 0 14px; }
+.spaced { margin-top: 18px; }
+.spaced-card { margin-top: 20px; }
+.spaced-btn { margin-top: 20px; }
+
+/* ===== Layout helpers ===== */
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* ===== Cards ===== */
+.card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow);
+  transition: transform 0.2s, box-shadow 0.2s, background 0.3s;
+}
+.grid-3 > .card:hover, .stat:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(249, 115, 22, 0.18); }
+.card h2, .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+.card p { margin-bottom: 12px; }
+
+.stat strong { display: block; font-size: 2rem; margin-top: 4px; }
+.stat-label { color: var(--muted); font-size: 0.9rem; }
+
+.ring-card { display: flex; align-items: center; gap: 20px; }
+.ring {
+  --p: 0; flex: none; width: 110px; height: 110px; border-radius: 50%;
+  background: conic-gradient(var(--accent-2), var(--accent) calc(var(--p) * 1%), var(--line) 0);
+  display: grid; place-items: center; position: relative; transition: background 0.4s;
+}
+.ring::before { content: ""; position: absolute; inset: 12px; background: var(--card); border-radius: 50%; }
+.ring span { position: relative; font-weight: 700; font-size: 1.3rem; }
+
+.next-step { background: var(--navy); color: #fff; border-color: var(--navy); }
+.next-step p { color: #dde2f6; }
+
+/* ===== Start page ===== */
+.steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; counter-reset: step; }
+.steps li {
+  counter-increment: step; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px 16px 16px 58px; position: relative; box-shadow: var(--shadow);
+}
+.steps li::before {
+  content: counter(step); position: absolute; left: 16px; top: 16px;
+  width: 30px; height: 30px; border-radius: 50%; background: var(--grad); color: var(--on-accent);
+  display: grid; place-items: center; font-weight: 700;
+}
+.steps strong, .steps span { display: block; }
+.steps span { color: var(--muted); font-size: 0.9rem; }
+
+.dropzone {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  border: 2px dashed var(--field-line); border-radius: var(--radius);
+  padding: 18px; background: var(--hover-bg); transition: border-color 0.2s, background 0.2s;
+}
+.dropzone.drag, .dropzone:focus-within { border-color: var(--accent-2); background: var(--chip-bg); }
+.dropzone label.btn { margin: 0; display: inline-block; }
+.file-info { margin-top: 8px; min-height: 1.3em; }
+
+.progress-wrap { margin: 4px 0 16px; }
+.progress { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.progress span { display: block; height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width 0.35s ease; }
+.progress.busy span { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.6; } to { opacity: 1; } }
+
+.inline-msg { margin-top: 14px; margin-bottom: 0 !important; min-height: 1.4em; font-weight: 600; }
+.inline-msg.ok { color: var(--good); }
+.inline-msg.err { color: var(--bad); }
+.inline-msg.info { color: var(--muted); font-weight: 400; }
+
+/* ===== Buttons, chips, form ===== */
+.btn {
+  background: var(--grad); color: var(--on-accent); border: 0; border-radius: 12px;
+  padding: 11px 20px; font-weight: 700; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(249, 115, 22, 0.35); }
+.btn.ghost { background: var(--card); color: var(--text); border: 1px solid var(--field-line); }
+.btn.ghost:hover:not(:disabled) { box-shadow: 0 6px 14px rgba(15, 21, 53, 0.12); }
+.btn.small { padding: 7px 14px; font-size: 0.85rem; }
+.btn.danger { background: var(--card); color: var(--bad); border: 1px solid var(--bad); }
+.results .btn { margin-top: 16px; margin-right: 8px; }
+
+.field { margin-bottom: 18px; }
+.label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; }
+select, input[type="text"], input[type="email"] {
+  width: 100%; max-width: 360px; padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--field-line); background: var(--card); color: var(--text);
+}
+textarea {
+  width: 100%; padding: 11px 12px; border-radius: 12px; margin-bottom: 8px;
+  border: 1px solid var(--field-line); background: var(--card); color: var(--text); resize: vertical;
+}
+input[type="file"] { max-width: 100%; color: var(--text); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+.form-grid .field { margin-bottom: 8px; }
+.form-grid input, .form-grid select { max-width: none; }
+.form-actions { align-self: end; }
+input[aria-invalid="true"] { border-color: var(--bad); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+.chips li {
+  background: var(--chip-bg); color: var(--chip-fg); padding: 5px 12px;
+  border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+}
+.chips li.miss { background: var(--miss-bg); color: var(--warn); }
+.chips li.have { background: var(--have-bg); color: var(--good); }
+.chips li.part { background: var(--part-bg); color: var(--part-fg); border: 1px dashed var(--part-fg); }
+
+/* ===== Progress bars ===== */
+.bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0 4px; }
+.bar.big { height: 12px; }
+.bar span { display: block; height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width 0.5s ease; }
+
+/* Stacked bar: matched / partial / missing */
+.stack { display: flex; height: 18px; border-radius: 999px; overflow: hidden; background: var(--line); margin: 10px 0 8px; }
+.stack span { display: block; height: 100%; transition: width 0.5s ease; }
+.stack .s-have { background: #22a06b; }
+.stack .s-part { background: var(--accent); }
+.stack .s-miss { background: #ef6b3b; }
+.legend { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); margin-top: 4px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* ===== Skill / job cards ===== */
+.tag { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
+.tag.high, .tag.gap { background: var(--bad-bg); color: var(--bad); }
+.tag.medium { background: var(--miss-bg); color: var(--warn); }
+.tag.lower { background: var(--chip-bg); color: var(--chip-fg); }
+.tag.ok { background: var(--have-bg); color: var(--good); }
+.meta { font-size: 0.85rem; color: var(--muted); }
+.match { font-size: 1.5rem; font-weight: 700; color: var(--accent-text); }
+.health-score { color: var(--accent-text); }
+.job .company { color: var(--muted); margin-bottom: 10px; }
+.job .label { margin: 12px 0 6px; }
+.job .btn { margin-top: 14px; }
+.job .level { display: inline-block; font-size: 0.78rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; margin-bottom: 6px; }
+.notice {
+  background: var(--notice-bg); border: 1px solid var(--notice-line); color: var(--notice-fg);
+  padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; font-size: 0.9rem;
+}
+.banner { padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; }
+.banner.err { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); }
+.banner[hidden] { display: none; }
+.empty-state { text-align: center; color: var(--muted); padding: 24px; }
+
+/* Recommended skill cards (dashboard) */
+.rec-card .score { font-size: 1.6rem; font-weight: 700; color: var(--accent-text); line-height: 1.1; }
+.rec-card .score small { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+
+/* ===== Best-fit careers ===== */
+.fit-row {
+  display: grid; grid-template-columns: 200px 1fr 56px; gap: 14px; align-items: center;
+  width: 100%; background: none; border: 0; border-radius: 12px; padding: 10px 8px;
+  text-align: left; cursor: pointer; color: var(--text); transition: background 0.2s;
+}
+.fit-row:hover { background: var(--hover-bg); }
+.fit-row .bar { margin: 0; }
+.fit-row strong { text-align: right; }
+.fit-row.top .name::after { content: "Best fit"; margin-left: 8px; font-size: 0.72rem; background: var(--have-bg); color: var(--good); padding: 2px 8px; border-radius: 999px; }
+
+/* ===== Skills in demand chart ===== */
+.demand-card { margin-bottom: 20px; }
+.demand-row { display: grid; grid-template-columns: 170px 1fr 120px; gap: 12px; align-items: center; padding: 4px 0; font-size: 0.9rem; }
+.demand-row .bar { margin: 0; }
+.demand-row.missing .bar span { background: linear-gradient(135deg, #f97316, #ef4444); }
+.demand-row.partial .bar span { background: var(--accent); }
+.demand-row .state { font-weight: 700; font-size: 0.8rem; }
+.demand-row.have .state { color: var(--good); }
+.demand-row.missing .state { color: var(--warn); }
+.demand-row.partial .state { color: var(--part-fg); }
+.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.toolbar .label { margin: 0; }
+.toolbar select { width: auto; }
+
+/* ===== Resume health ===== */
+.health-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.health-score { font-size: 2.2rem; font-weight: 700; line-height: 1; }
+.health-top .bar { flex: 1; min-width: 160px; margin: 0; }
+.health-list { list-style: none; margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+.health-list li { font-size: 0.92rem; padding-left: 26px; position: relative; }
+.health-list li::before { position: absolute; left: 0; font-weight: 700; }
+.health-list li.ok::before { content: "✓"; color: var(--good); }
+.health-list li.bad::before { content: "✗"; color: var(--bad); }
+.health-list .tip { display: block; color: var(--muted); font-size: 0.82rem; }
+
+/* ===== Analyzer results ===== */
+.results { margin-top: 20px; }
+.results h3 { margin: 22px 0 8px; }
+.results ul.why { list-style: none; }
+.results ul.why li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.results ul.why li:last-child { border: 0; }
+.disclaimer { font-size: 0.85rem; color: var(--muted); margin-top: 16px; }
+.count-row { display: flex; gap: 18px; flex-wrap: wrap; margin: 8px 0 4px; font-size: 0.9rem; color: var(--muted); }
+.count-row strong { color: var(--text); }
+
+/* Ranked recommendations */
+.rec-list { list-style: none; display: grid; gap: 12px; }
+.rec-item {
+  display: grid; grid-template-columns: 42px 1fr; gap: 14px;
+  border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--hover-bg);
+}
+.rank {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--grad); color: var(--on-accent);
+  display: grid; place-items: center; font-weight: 800;
+}
+.rec-item h4 { font-size: 1rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rec-item h4 .tag { margin: 0; }
+.rec-item .reason { margin: 6px 0 8px; font-size: 0.92rem; }
+.rec-score { display: flex; align-items: center; gap: 10px; }
+.rec-score .bar { flex: 1; margin: 0; }
+.rec-score strong { min-width: 3.2em; text-align: right; }
+.parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.part { font-size: 0.78rem; color: var(--muted); }
+.part .bar { height: 6px; margin: 4px 0 2px; }
+
+.formula { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--card); }
+.formula summary { cursor: pointer; font-weight: 700; }
+.formula ul { margin: 10px 0 10px 20px; }
+.formula li { margin-bottom: 4px; }
+.formula .eq { font-family: Consolas, "Courier New", monospace; background: var(--hover-bg); padding: 8px 10px; border-radius: 8px; overflow-x: auto; margin-top: 10px; }
+
+/* Radar chart */
+.radar-wrap { max-width: 460px; }
+.radar-wrap svg { width: 100%; height: auto; }
+.r-grid { fill: none; stroke: var(--line); }
+.r-req { fill: none; stroke: var(--muted); stroke-dasharray: 4 3; }
+.r-you { fill: rgba(249, 115, 22, 0.28); stroke: var(--accent-2); stroke-width: 2; }
+.r-text { fill: var(--text); font-size: 10px; }
+
+/* What-if simulator */
+.sim { background: var(--hover-bg); border-radius: 12px; padding: 16px; }
+.sim-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.sim-chip {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--card);
+  border: 1px solid var(--field-line); border-radius: 999px; padding: 5px 12px;
+  font-size: 0.85rem; cursor: pointer;
+}
+.sim-chip input { accent-color: var(--accent-2); }
+.sim-out { font-weight: 600; margin: 0 !important; }
+
+/* ===== Roadmap ===== */
+.rm-note { margin: 12px 0 0 !important; }
+.timeline { list-style: none; margin-top: 16px; display: grid; gap: 14px; }
+.week { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; }
+.week.done { border-color: var(--done-line); background: var(--done-bg); }
+.week.locked { opacity: 0.7; }
+.week h3 { margin: 0; }
+.week .status { font-size: 0.82rem; font-weight: 700; }
+.week.done .status { color: var(--good); }
+.week.locked .status { color: var(--muted); }
+.week .full { grid-column: 1 / -1; }
+.upload { border-top: 1px dashed var(--field-line); padding-top: 12px; margin-top: 6px; }
+.upload textarea { margin-bottom: 10px; }
+.upload-err { color: var(--bad); font-size: 0.88rem; margin: 8px 0 0 !important; min-height: 1.2em; }
+.proof { background: var(--have-bg); border-radius: 12px; padding: 12px 14px; font-size: 0.9rem; }
+.proof p { margin: 0 0 6px; }
+
+/* ===== Interview prep ===== */
+.iv-progress { margin-bottom: 4px; }
+.iv-grid { margin-top: 16px; }
+.iv-card details { margin-top: 8px; }
+.iv-card summary { cursor: pointer; font-weight: 600; color: var(--accent-text); }
+.iv-card details p { margin: 8px 0 0; }
+.iv-card .practised { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.9rem; cursor: pointer; }
+.iv-card .practised input { accent-color: var(--accent-2); width: 18px; height: 18px; }
+.iv-card.done { border-color: var(--done-line); background: var(--done-bg); }
+
+/* ===== Profile + history ===== */
+.profile { display: flex; gap: 24px; align-items: flex-start; }
+.avatar {
+  flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--grad);
+  color: var(--on-accent); font-size: 1.6rem; font-weight: 700; display: grid; place-items: center;
+}
+.profile-body { flex: 1; }
+.profile dl { display: flex; gap: 32px; margin: 8px 0 18px; flex-wrap: wrap; }
+.profile dt { color: var(--muted); font-size: 0.85rem; }
+.profile dd { font-weight: 600; }
+
+.history-item {
+  display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center;
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 10px;
+}
+.history-item .btn-row { gap: 8px; }
+.history-detail { margin-top: 16px; border-top: 1px dashed var(--field-line); padding-top: 14px; }
+.history-detail h3 { margin: 12px 0 6px; }
+
+/* ===== Toasts ===== */
+.toasts { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: grid; gap: 10px; max-width: min(380px, calc(100vw - 36px)); }
+.toast {
+  background: var(--card); color: var(--text); border: 1px solid var(--line); border-left: 6px solid var(--accent-2);
+  border-radius: 12px; padding: 12px 14px; box-shadow: 0 10px 28px rgba(15, 21, 53, 0.25);
+  display: flex; gap: 10px; align-items: flex-start; animation: toastIn 0.25s ease;
+}
+.toast.success { border-left-color: #22a06b; }
+.toast.error { border-left-color: var(--bad); }
+.toast span { flex: 1; }
+.toast button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 2px 6px; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ===== Visual upgrade: headers, hero, icons, timeline, avatars ===== */
+:root {
+  --glow: 0 12px 30px rgba(249, 115, 22, 0.20);
+  --ph-bg: linear-gradient(135deg, #fff6df 0%, #ffffff 70%);
+  --green-bg: #dff3e7;
+  --amber-bg: #fff0c2;
+}
+[data-theme="dark"] {
+  --ph-bg: linear-gradient(135deg, #22204a 0%, #161d40 70%);
+  --green-bg: #15372a;
+  --amber-bg: #3a3212;
+  --glow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* Page header: icon badge + title in a soft gradient panel */
+.page-head {
+  display: flex; align-items: center; gap: 18px;
+  background: var(--ph-bg); border: 1px solid var(--line); border-radius: 20px;
+  padding: 20px 24px; margin-bottom: 24px; box-shadow: var(--shadow);
+}
+.ph-icon {
+  flex: none; width: 56px; height: 56px; border-radius: 16px; background: var(--grad);
+  display: grid; place-items: center; box-shadow: 0 8px 18px rgba(249, 115, 22, 0.35);
+}
+.ph-icon svg { width: 28px; height: 28px; fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ph-text { flex: 1; min-width: 0; }
+.page-head h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+.page-head p { margin-top: 2px; }
+
+/* Upload page hero */
+.page-head.hero {
+  background: linear-gradient(120deg, var(--navy) 0%, #1c2552 60%, #3a2a55 100%);
+  border-color: var(--navy); padding: 28px 30px; overflow: hidden; position: relative;
+}
+.page-head.hero h1, .page-head.hero p { color: #fff; }
+.page-head.hero p { color: #dde2f6; max-width: 46ch; font-size: 1.02rem; }
+.page-head.hero h1 { font-size: 2rem; }
+.hero-art { flex: none; width: 260px; height: auto; margin: -10px -6px -14px 0; }
+
+/* Dashboard stat cards with coloured icons */
+.stat { display: flex; align-items: center; gap: 14px; border-top: 4px solid var(--accent-2); }
+.stat strong { margin-top: 0; font-size: 1.9rem; line-height: 1.1; }
+.stat-icon { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
+.stat-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-orange { border-top-color: #f97316; } .s-orange .stat-icon { background: var(--miss-bg); color: var(--warn); }
+.s-green  { border-top-color: #22a06b; } .s-green .stat-icon  { background: var(--green-bg); color: var(--good); }
+.s-amber  { border-top-color: #f59e0b; } .s-amber .stat-icon  { background: var(--amber-bg); color: var(--part-fg); }
+.s-navy   { border-top-color: #3b4a9a; } .s-navy .stat-icon   { background: var(--hover-bg); color: var(--text); }
+
+/* Step cards on the upload page */
+.steps li { transition: transform 0.2s, box-shadow 0.2s; }
+.steps li:hover { transform: translateY(-3px); box-shadow: var(--glow); }
+
+/* Sectioned results in the Skill Gap Analyzer */
+.summary { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.ring.xl { width: 132px; height: 132px; }
+.ring.xl::before { inset: 14px; }
+.ring.xl span { font-size: 1.6rem; }
+.summary-body { flex: 1; min-width: 240px; }
+.summary-body h2 { font-size: 1.3rem; margin-bottom: 2px; }
+.summary-body .match { font-size: 1rem; margin: 0 0 8px; }
+.pills { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; }
+.pill strong { font-size: 1.1rem; }
+.pill.have { background: var(--have-bg); color: var(--good); }
+.pill.part { background: var(--part-bg); color: var(--part-fg); }
+.pill.miss { background: var(--miss-bg); color: var(--warn); }
+.pill.all  { background: var(--hover-bg); color: var(--text); }
+.split { display: grid; grid-template-columns: minmax(260px, 1fr) 1fr; gap: 28px; align-items: start; margin-top: 4px; }
+.results h3 { display: flex; align-items: center; gap: 8px; }
+.results h3::before { content: ""; width: 6px; height: 18px; border-radius: 3px; background: var(--grad); }
+.rec-item { transition: transform 0.2s, box-shadow 0.2s; }
+.rec-item:hover { transform: translateY(-2px); box-shadow: var(--glow); }
+.rec-item:first-child { border-color: var(--accent-2); }
+
+/* Roadmap as a vertical timeline */
+.timeline { position: relative; counter-reset: stp; gap: 18px; }
+.timeline::before { content: ""; position: absolute; left: 35px; top: 24px; bottom: 24px; width: 3px; background: var(--line); border-radius: 2px; }
+.week { counter-increment: stp; position: relative; padding-left: 80px; }
+.week::before {
+  content: counter(stp); position: absolute; left: 16px; top: 18px; z-index: 1;
+  width: 40px; height: 40px; border-radius: 50%; background: var(--grad); color: var(--on-accent);
+  display: grid; place-items: center; font-weight: 800; box-shadow: 0 6px 14px rgba(249, 115, 22, 0.35);
+  border: 3px solid var(--bg);
+}
+.week.done::before { content: "✓"; background: #22a06b; color: #fff; box-shadow: none; }
+.week.locked::before { background: var(--line); color: var(--muted); box-shadow: none; }
+.week .status { border-radius: 999px; padding: 3px 12px; background: var(--chip-bg); color: var(--chip-fg); align-self: start; white-space: nowrap; }
+.week.done .status { background: var(--have-bg); }
+.week.locked .status { background: var(--hover-bg); }
+.upload input[type="file"] { padding: 8px; border: 1px dashed var(--field-line); border-radius: 12px; background: var(--hover-bg); width: 100%; max-width: 480px; }
+input[type="file"]::file-selector-button {
+  background: var(--grad); color: var(--on-accent); border: 0; border-radius: 10px; padding: 8px 14px;
+  font-weight: 700; margin-right: 12px; cursor: pointer;
+}
+
+/* Job cards */
+.job-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.job-top h3 { margin: 0; font-size: 1.02rem; line-height: 1.3; }
+.job-top .company { margin: 2px 0 0; font-size: 0.85rem; }
+.job-top > div { flex: 1; min-width: 0; }
+.co-avatar { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #0f1535; }
+.av0 { background: #fbbf24; } .av1 { background: #fdba8c; } .av2 { background: #a7e3c4; } .av3 { background: #b9d4ff; } .av4 { background: #f5c2d9; }
+.match-badge { flex: none; border-radius: 12px; padding: 4px 10px; font-weight: 800; font-size: 0.95rem; }
+.m-high { background: var(--have-bg); color: var(--good); }
+.m-mid { background: var(--part-bg); color: var(--part-fg); }
+.m-low { background: var(--miss-bg); color: var(--warn); }
+
+/* Interview cards */
+.iv-card { border-left: 5px solid var(--accent-2); }
+.iv-card.done { border-left-color: #22a06b; }
+
+/* Profile banner */
+.profile { position: relative; padding-top: 112px; overflow: hidden; }
+.profile::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 88px; background: linear-gradient(120deg, #fbbf24, #f97316 55%, #ef4444); }
+.profile .avatar { margin-top: -54px; border: 5px solid var(--card); background: var(--navy); color: #fff; position: relative; }
+
+/* Fit rows and sidebar polish */
+.fit-row { border: 1px solid transparent; }
+.fit-row:hover { border-color: var(--line); }
+.sidebar { background: linear-gradient(180deg, #0f1535 0%, #141b43 100%); }
+.nav-item { font-weight: 500; }
+.nav-item:hover { transform: translateX(3px); }
+.card h2 { letter-spacing: -0.01em; }
+.section-title { display: flex; align-items: center; gap: 10px; }
+.section-title::before { content: ""; width: 6px; height: 20px; border-radius: 3px; background: var(--grad); }
+
+/* ===== Responsive ===== */
+@media (max-width: 1100px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); visibility: hidden; }
+  .sidebar.open { transform: translateX(0); visibility: visible; }
+  .menu-btn { display: block; }
+  .content { margin-left: 0; padding: 70px 20px 40px; }
+  .grid-2, .steps, .form-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .grid-4, .grid-3, .health-list { grid-template-columns: 1fr; }
+  .ring-card, .profile { flex-direction: column; align-items: flex-start; }
+  .page-head h1 { font-size: 1.45rem; }
+  .demand-row { grid-template-columns: 105px 1fr 82px; gap: 8px; font-size: 0.82rem; }
+  .fit-row { grid-template-columns: 1fr 56px; }
+  .fit-row .bar { grid-column: 1 / -1; grid-row: 2; }
+  .parts { grid-template-columns: 1fr 1fr; }
+  .rec-item { grid-template-columns: 1fr; }
+  .history-item { grid-template-columns: 1fr; }
+  .toasts { left: 18px; right: 18px; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ===== Print: light colors, no menus or buttons ===== */
+@media print {
+  .sidebar, .menu-btn, .btn, .toasts, .skip-link { display: none !important; }
+  .content { margin: 0; padding: 0; }
+  .card { box-shadow: none; }
+}
+
+@media (max-width: 900px) {
+  .page-head.hero .hero-art { display: none; }
+  .split { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .page-head { padding: 16px; gap: 12px; }
+  .ph-icon { width: 44px; height: 44px; border-radius: 12px; }
+  .ph-icon svg { width: 22px; height: 22px; }
+  .page-head.hero h1 { font-size: 1.5rem; }
+  .week { padding-left: 64px; }
+  .week::before { left: 10px; width: 36px; height: 36px; }
+  .timeline::before { left: 27px; }
+  .summary { gap: 16px; }
+}
+
+/* Small "New UI" badge so it is obvious which version is open */
+.ver { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+  background: var(--grad); color: var(--on-accent); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* =====================================================================
+   BRAND LOGO, LOGIN / SIGN UP SCREEN, USER CARD
+   ===================================================================== */
+
+/* ----- Which part of the app is visible ----- */
+body.booting .auth-screen, body.booting .sidebar, body.booting .content, body.booting .menu-btn { display: none; }
+body.auth .sidebar, body.auth .content, body.auth .menu-btn { display: none; }
+body.authed .auth-screen, body.authed .boot, body.auth .boot { display: none; }
+.boot { position: fixed; inset: 0; display: none; place-items: center; align-content: center; gap: 22px; background: var(--bg); z-index: 90; }
+body.booting .boot { display: grid; }
+
+/* ----- Logo (SVG mark + text, sharp at any size). Size it with --s ----- */
+.brand { --s: 44px; display: inline-flex; align-items: center; gap: calc(var(--s) * 0.28); line-height: 1; }
+.brand-mark {
+  flex: none; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 28%;
+  background: linear-gradient(135deg, #fbbf24, #f97316); box-shadow: 0 8px 20px rgba(249, 115, 22, 0.35);
+}
+.brand-mark svg { width: 78%; height: 78%; }
+.brand-word { font-size: calc(var(--s) * 0.56); font-weight: 800; letter-spacing: -0.03em; color: var(--navy); }
+.brand-word b { background: linear-gradient(135deg, #f59e0b, #ea580c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="dark"] .brand-word { color: #fff; }
+.brand.on-dark .brand-word { color: #fff; }
+.brand.xl { --s: 56px; }
+.logo { padding: 0 6px; }
+.logo .brand { --s: 40px; }
+
+/* ----- Spinner (used on buttons and the loading screen) ----- */
+.spinner { display: none; width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(15, 21, 53, 0.25); border-top-color: var(--on-accent); animation: spin 0.7s linear infinite; }
+.spinner.dark { display: block; border-color: var(--line); border-top-color: var(--accent-2); width: 28px; height: 28px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ----- Sidebar user card ----- */
+.user-card { display: flex; align-items: center; gap: 10px; padding: 10px; margin: 0 4px; background: rgba(255, 255, 255, 0.07); border-radius: 14px; }
+.uc-avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--grad); color: var(--on-accent); font-weight: 800; display: grid; place-items: center; }
+.uc-text { min-width: 0; }
+.uc-text strong, .uc-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uc-text strong { font-size: 0.9rem; color: #fff; }
+.uc-text small { font-size: 0.75rem; color: #c3cbee; }
+.backend-status { margin-top: 0; }
+.sidebar .user-card { margin-top: auto; }
+.reset-btn.logout { background: rgba(239, 68, 68, 0.14); border-color: #f08a8a; color: #ffd4d4; }
+.reset-btn.logout:hover { background: rgba(239, 68, 68, 0.28); }
+.btn.danger-outline { color: var(--bad); border-color: var(--bad); }
+
+/* ----- The login / sign-up screen ----- */
+.auth-screen { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); background: var(--bg); animation: fadeIn 0.4s ease; }
+.auth-brand {
+  position: relative; overflow: hidden; color: #fff; padding: 48px 56px; display: flex; align-items: center;
+  background: radial-gradient(900px 500px at 85% -10%, rgba(249, 115, 22, 0.35), transparent 60%),
+              radial-gradient(700px 500px at -10% 110%, rgba(251, 191, 36, 0.18), transparent 60%),
+              linear-gradient(160deg, #0f1535 0%, #1b2352 100%);
+}
+.auth-brand-inner { max-width: 560px; margin: 0 auto; width: 100%; position: relative; }
+.auth-headline { font-size: clamp(1.9rem, 3.2vw, 2.7rem); line-height: 1.15; letter-spacing: -0.03em; margin: 34px 0 14px; font-weight: 800; }
+.auth-headline span { background: linear-gradient(135deg, #fbbf24, #fb923c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.auth-lead { color: #d6dcf5; font-size: 1.05rem; max-width: 48ch; }
+.auth-art { width: 100%; max-width: 480px; height: auto; margin: 22px 0 8px; filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.35)); animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+.auth-points { list-style: none; display: grid; gap: 10px; margin-top: 10px; color: #e7ebfb; }
+.auth-points li { display: flex; gap: 10px; align-items: center; }
+.auth-points span { flex: none; width: 22px; height: 22px; border-radius: 50%; background: rgba(251, 191, 36, 0.2); color: #fbbf24; display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; }
+
+.auth-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; gap: 18px; }
+.auth-card {
+  width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+  padding: 30px 32px 28px; box-shadow: 0 24px 60px rgba(15, 21, 53, 0.14);
+}
+.auth-mobile-brand { display: none; margin-bottom: 18px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--hover-bg); border-radius: 14px; margin-bottom: 22px; }
+.auth-tabs button { border: 0; background: none; color: var(--muted); font-weight: 700; padding: 10px; border-radius: 11px; cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.auth-tabs button:hover { color: var(--text); }
+.auth-tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(15, 21, 53, 0.12); }
+.auth-card[data-view="forgot"] .auth-tabs, .auth-card[data-view="reset"] .auth-tabs { display: none; }
+.auth-view { animation: fadeIn 0.3s ease; }
+.auth-view[hidden] { display: none; }
+.auth-view h2 { font-size: 1.45rem; letter-spacing: -0.02em; margin-bottom: 2px; }
+.a-sub { color: var(--muted); margin-bottom: 14px !important; }
+.a-field { margin-bottom: 14px; }
+.a-field label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 6px; }
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-wrap > svg { position: absolute; left: 14px; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.input-wrap input {
+  width: 100%; max-width: none; padding: 13px 14px 13px 42px; border-radius: 14px; border: 1.5px solid var(--field-line);
+  background: var(--card); color: var(--text); transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-wrap input:focus { outline: none; border-color: var(--accent-2); box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.18); }
+.input-wrap input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.10); }
+.input-wrap input[type="password"], .input-wrap input.has-toggle { padding-right: 64px; }
+.pw-toggle { position: absolute; right: 8px; border: 0; background: none; color: var(--accent-text); font-weight: 700; font-size: 0.82rem; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.pw-toggle:hover { background: var(--hover-bg); }
+.a-err { color: var(--bad); font-size: 0.84rem; margin: 5px 0 0 !important; min-height: 0; }
+.a-err:empty { display: none; }
+.a-form-err { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); border-radius: 12px; padding: 10px 14px; font-size: 0.9rem; font-weight: 600; margin-bottom: 14px !important; }
+.a-form-err:empty { display: none; }
+.a-notice { background: var(--notice-bg); border: 1px solid var(--notice-line); color: var(--notice-fg); border-radius: 12px; padding: 10px 14px; font-size: 0.84rem; margin-bottom: 16px !important; }
+.a-notice[hidden] { display: none; }
+.a-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 4px 0 18px; flex-wrap: wrap; }
+.a-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+.a-check input { width: 18px; height: 18px; accent-color: var(--accent-2); }
+.a-link { background: none; border: 0; padding: 2px; color: var(--accent-text); font-weight: 700; cursor: pointer; font-size: inherit; border-radius: 6px; }
+.a-link:hover { text-decoration: underline; }
+.a-switch { text-align: center; margin: 18px 0 0 !important; color: var(--muted); font-size: 0.92rem; }
+.btn-block { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 20px; font-size: 1rem; }
+.btn-block.loading { pointer-events: none; opacity: 0.85; }
+.btn-block.loading .spinner { display: inline-block; }
+.meter { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin: -6px 0 6px; }
+.meter span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--bad); transition: width 0.25s, background 0.25s; }
+.meter-text { font-size: 0.8rem; color: var(--muted); margin: 0 0 12px !important; }
+.auth-foot { font-size: 0.8rem; color: var(--muted); }
+.demo-code { display: block; margin-top: 6px; font-family: Consolas, "Courier New", monospace; font-size: 1.1rem; letter-spacing: 0.12em; font-weight: 700; }
+
+/* ----- Auth screen on tablets and phones ----- */
+@media (max-width: 980px) {
+  .auth-screen { grid-template-columns: 1fr; }
+  .auth-brand { display: none; }
+  .auth-mobile-brand { display: block; }
+  .auth-panel { padding: 24px 16px; min-height: 100vh; background: linear-gradient(180deg, #fff3da 0%, var(--bg) 60%); }
+  [data-theme="dark"] .auth-panel { background: linear-gradient(180deg, #1b2352 0%, var(--bg) 60%); }
+}
+@media (max-width: 480px) {
+  .auth-card { padding: 22px 18px; border-radius: 20px; }
+}
+@media (max-height: 760px) and (min-width: 981px) {
+  .auth-art { display: none; }
+}
+
+/* ----- Phone menu: close button beside the menu, tighter spacing so Log out is visible ----- */
+@media (max-width: 900px) {
+  body.menu-open .menu-btn { left: 272px; }
+  .sidebar { gap: 14px; padding: 18px 14px; }
+  .nav-item { padding: 9px 12px; }
+  .side-note { display: none; }
+  .side-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .reset-btn { padding: 8px 6px; font-size: 0.88rem; }
+  .reset-btn.logout { grid-column: 1 / -1; }
+}
+
+</style>
+</head>
+<body class="booting">
+  <noscript><p style="font:16px sans-serif;padding:24px;background:#fff3cd;color:#5a4300">SkillPilot needs JavaScript. Please turn JavaScript on in your browser and reload this page.</p></noscript>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <button class="menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
+
+  <!-- Pop-up messages (success / error). Screen readers announce them. -->
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+
+  <!-- ============ LOGIN / SIGN UP (first screen) ============ -->
+  <div class="boot" id="bootSplash" role="status" aria-label="Loading SkillPilot"><span class="brand " role="img" aria-label="SkillPilot"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 6h15l9 9v27a2.5 2.5 0 0 1-2.5 2.5h-21.5A2.5 2.5 0 0 1 9.5 42V8.5A2.5 2.5 0 0 1 12 6z" fill="#fff"/><path d="M27 6v7a2 2 0 0 0 2 2h7z" fill="#fde2b0"/><path d="M15 36l6-7 5 4.5 7.5-10" fill="none" stroke="#0f1535" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="36" r="2.3" fill="#0f1535"/><circle cx="21" cy="29" r="2.3" fill="#0f1535"/><circle cx="26" cy="33.5" r="2.3" fill="#0f1535"/><circle cx="33.5" cy="23.5" r="3.2" fill="#f97316" stroke="#0f1535" stroke-width="2.2"/><path d="M39.5 2.5l1.8 4.7 4.7 1.8-4.7 1.8-1.8 4.7-1.8-4.7-4.7-1.8 4.7-1.8z" fill="#0f1535"/></svg></span><span class="brand-word" aria-hidden="true">Skill<b>Pilot</b></span></span><span class="spinner dark" aria-hidden="true"></span></div>
+
+  <div class="auth-screen" id="authScreen">
+    <section class="auth-brand" aria-label="About SkillPilot">
+      <div class="auth-brand-inner">
+        <span class="brand on-dark xl" role="img" aria-label="SkillPilot"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 6h15l9 9v27a2.5 2.5 0 0 1-2.5 2.5h-21.5A2.5 2.5 0 0 1 9.5 42V8.5A2.5 2.5 0 0 1 12 6z" fill="#fff"/><path d="M27 6v7a2 2 0 0 0 2 2h7z" fill="#fde2b0"/><path d="M15 36l6-7 5 4.5 7.5-10" fill="none" stroke="#0f1535" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="36" r="2.3" fill="#0f1535"/><circle cx="21" cy="29" r="2.3" fill="#0f1535"/><circle cx="26" cy="33.5" r="2.3" fill="#0f1535"/><circle cx="33.5" cy="23.5" r="3.2" fill="#f97316" stroke="#0f1535" stroke-width="2.2"/><path d="M39.5 2.5l1.8 4.7 4.7 1.8-4.7 1.8-1.8 4.7-1.8-4.7-4.7-1.8 4.7-1.8z" fill="#0f1535"/></svg></span><span class="brand-word" aria-hidden="true">Skill<b>Pilot</b></span></span>
+        <h1 class="auth-headline">Turn your resume into a <span>career roadmap</span>.</h1>
+        <p class="auth-lead">SkillPilot reads your resume with AI-style skill matching, shows the skills you are missing for your dream role, and ranks exactly what to learn next.</p>
+        <svg class="auth-art" viewBox="0 0 440 300" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="artg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>
+        <circle cx="355" cy="72" r="66" fill="#f97316" opacity=".16"/><circle cx="62" cy="236" r="58" fill="#fbbf24" opacity=".10"/>
+        <g class="art-lines" stroke="#fbbf24" stroke-opacity=".45" stroke-width="1.5" fill="none"><path d="M60 70L130 40L200 80"/><path d="M130 40L170 130"/><path d="M340 40L400 90L370 170"/><path d="M370 170L330 230"/></g>
+        <g fill="#fbbf24"><circle cx="60" cy="70" r="5"/><circle cx="130" cy="40" r="6"/><circle cx="200" cy="80" r="4"/><circle cx="340" cy="40" r="5"/><circle cx="400" cy="90" r="6"/><circle cx="370" cy="170" r="4"/><circle cx="330" cy="230" r="5"/></g>
+        <rect x="78" y="62" width="284" height="196" rx="20" fill="#fff"/>
+        <rect x="78" y="62" width="284" height="38" rx="20" fill="#fdf1d6"/><rect x="78" y="86" width="284" height="14" fill="#fdf1d6"/>
+        <circle cx="100" cy="81" r="5" fill="#ef6b3b"/><circle cx="117" cy="81" r="5" fill="#fbbf24"/><circle cx="134" cy="81" r="5" fill="#22a06b"/>
+        <circle cx="140" cy="168" r="38" fill="none" stroke="#efe4cd" stroke-width="13"/>
+        <circle cx="140" cy="168" r="38" fill="none" stroke="url(#artg)" stroke-width="13" stroke-linecap="round" stroke-dasharray="186 240" transform="rotate(-90 140 168)"/>
+        <text x="140" y="175" text-anchor="middle" font-size="20" font-weight="800" fill="#0f1535" font-family="Segoe UI, system-ui, sans-serif">78%</text>
+        <rect x="206" y="124" width="124" height="9" rx="4.5" fill="#efe4cd"/><rect x="206" y="124" width="104" height="9" rx="4.5" fill="url(#artg)"/>
+        <rect x="206" y="146" width="124" height="9" rx="4.5" fill="#efe4cd"/><rect x="206" y="146" width="78" height="9" rx="4.5" fill="#22a06b"/>
+        <rect x="206" y="168" width="124" height="9" rx="4.5" fill="#efe4cd"/><rect x="206" y="168" width="46" height="9" rx="4.5" fill="#ef6b3b"/>
+        <rect x="102" y="222" width="58" height="22" rx="11" fill="#dff3e7"/><rect x="168" y="222" width="52" height="22" rx="11" fill="#fdecc8"/><rect x="228" y="222" width="70" height="22" rx="11" fill="#ffe4d1"/>
+        <path d="M382 118l7 18 18 7-18 7-7 18-7-18-18-7 18-7z" fill="#fbbf24"/>
+        <path d="M40 190l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#fff" opacity=".85"/>
+      </svg>
+        <ul class="auth-points">
+          <li><span aria-hidden="true">✓</span> Instant skill extraction from your resume</li>
+          <li><span aria-hidden="true">✓</span> Skill-gap analysis against real career paths</li>
+          <li><span aria-hidden="true">✓</span> A transparent, priority-ranked learning plan</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="auth-panel" aria-label="Log in or sign up">
+      <div class="auth-card" id="authCard" data-view="login">
+        <div class="auth-mobile-brand"><span class="brand " role="img" aria-label="SkillPilot"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 6h15l9 9v27a2.5 2.5 0 0 1-2.5 2.5h-21.5A2.5 2.5 0 0 1 9.5 42V8.5A2.5 2.5 0 0 1 12 6z" fill="#fff"/><path d="M27 6v7a2 2 0 0 0 2 2h7z" fill="#fde2b0"/><path d="M15 36l6-7 5 4.5 7.5-10" fill="none" stroke="#0f1535" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="36" r="2.3" fill="#0f1535"/><circle cx="21" cy="29" r="2.3" fill="#0f1535"/><circle cx="26" cy="33.5" r="2.3" fill="#0f1535"/><circle cx="33.5" cy="23.5" r="3.2" fill="#f97316" stroke="#0f1535" stroke-width="2.2"/><path d="M39.5 2.5l1.8 4.7 4.7 1.8-4.7 1.8-1.8 4.7-1.8-4.7-4.7-1.8 4.7-1.8z" fill="#0f1535"/></svg></span><span class="brand-word" aria-hidden="true">Skill<b>Pilot</b></span></span></div>
+        <p class="a-notice" id="authNotice" hidden></p>
+
+        <div class="auth-tabs" role="tablist" aria-label="Account">
+          <button type="button" role="tab" id="tabLogin" aria-selected="true" aria-controls="viewLogin" data-view-btn="login">Log in</button>
+          <button type="button" role="tab" id="tabSignup" aria-selected="false" aria-controls="viewSignup" data-view-btn="signup">Sign up</button>
+        </div>
+
+        <!-- Log in -->
+        <form class="auth-view" id="viewLogin" data-view-name="login" role="tabpanel" aria-labelledby="tabLogin" novalidate>
+          <h2>Welcome back</h2>
+          <p class="a-sub">Log in to continue to your dashboard.</p>
+          <p class="a-form-err" id="loginError" role="alert"></p>
+          <div class="a-field">
+            <label for="lgEmail">Email address</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input id="lgEmail" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="you@example.com" aria-describedby="lgEmailErr"></div>
+            <p class="a-err" id="lgEmailErr" role="alert"></p>
+          </div>
+          <div class="a-field">
+            <label for="lgPass">Password</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><input id="lgPass" type="password" autocomplete="current-password" maxlength="128" placeholder="Your password" aria-describedby="lgPassErr"><button type='button' class='pw-toggle' data-for='lgPass' aria-label='Show password' aria-pressed='false'>Show</button></div>
+            <p class="a-err" id="lgPassErr" role="alert"></p>
+          </div>
+          <div class="a-row">
+            <label class="a-check"><input type="checkbox" id="lgRemember"> Remember me</label>
+            <button type="button" class="a-link" data-view-btn="forgot">Forgot password?</button>
+          </div>
+          <button class="btn btn-block" type="submit" id="loginBtn"><span class="btn-label">Log in</span><span class="spinner" aria-hidden="true"></span></button>
+          <p class="a-switch">New to SkillPilot? <button type="button" class="a-link" data-view-btn="signup">Create an account</button></p>
+        </form>
+
+        <!-- Sign up -->
+        <form class="auth-view" id="viewSignup" data-view-name="signup" role="tabpanel" aria-labelledby="tabSignup" hidden novalidate>
+          <h2>Create your account</h2>
+          <p class="a-sub">It takes less than a minute.</p>
+          <p class="a-form-err" id="signupError" role="alert"></p>
+          <div class="a-field">
+            <label for="suName">Full name</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><input id="suName" type="text" autocomplete="name" maxlength="80" placeholder="Alex Johnson" aria-describedby="suNameErr"></div>
+            <p class="a-err" id="suNameErr" role="alert"></p>
+          </div>
+          <div class="a-field">
+            <label for="suEmail">Email address</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input id="suEmail" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="you@example.com" aria-describedby="suEmailErr"></div>
+            <p class="a-err" id="suEmailErr" role="alert"></p>
+          </div>
+          <div class="a-field">
+            <label for="suPass">Password</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><input id="suPass" type="password" autocomplete="new-password" maxlength="128" placeholder="At least 8 characters" aria-describedby="suPassErr"><button type='button' class='pw-toggle' data-for='suPass' aria-label='Show password' aria-pressed='false'>Show</button></div>
+            <p class="a-err" id="suPassErr" role="alert"></p>
+          </div>
+          <div class="meter" aria-hidden="true"><span id="meterBar"></span></div>
+          <p class="meter-text" id="meterText">Use 8+ characters with a letter and a number.</p>
+          <div class="a-field">
+            <label for="suPass2">Confirm password</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><input id="suPass2" type="password" autocomplete="new-password" maxlength="128" placeholder="Repeat your password" aria-describedby="suPass2Err"><button type='button' class='pw-toggle' data-for='suPass2' aria-label='Show password' aria-pressed='false'>Show</button></div>
+            <p class="a-err" id="suPass2Err" role="alert"></p>
+          </div>
+          <button class="btn btn-block" type="submit" id="signupBtn"><span class="btn-label">Create account</span><span class="spinner" aria-hidden="true"></span></button>
+          <p class="a-switch">Already have an account? <button type="button" class="a-link" data-view-btn="login">Log in</button></p>
+        </form>
+
+        <!-- Forgot password -->
+        <form class="auth-view" id="viewForgot" data-view-name="forgot" hidden novalidate>
+          <h2>Reset your password</h2>
+          <p class="a-sub">Enter your account email and we will create a reset code.</p>
+          <p class="a-form-err" id="forgotError" role="alert"></p>
+          <div class="a-field">
+            <label for="fgEmail">Email address</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input id="fgEmail" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="you@example.com" aria-describedby="fgEmailErr"></div>
+            <p class="a-err" id="fgEmailErr" role="alert"></p>
+          </div>
+          <button class="btn btn-block" type="submit" id="forgotBtn"><span class="btn-label">Create reset code</span><span class="spinner" aria-hidden="true"></span></button>
+          <p class="a-switch"><button type="button" class="a-link" data-view-btn="login">&larr; Back to log in</button></p>
+        </form>
+
+        <!-- Enter reset code -->
+        <form class="auth-view" id="viewReset" data-view-name="reset" hidden novalidate>
+          <h2>Choose a new password</h2>
+          <p class="a-sub" id="resetHelp">Enter the reset code and your new password.</p>
+          <p class="a-form-err" id="resetError" role="alert"></p>
+          <div class="a-field">
+            <label for="rsEmail">Email address</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input id="rsEmail" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="you@example.com" aria-describedby="rsEmailErr"></div>
+            <p class="a-err" id="rsEmailErr" role="alert"></p>
+          </div>
+          <div class="a-field">
+            <label for="rsCode">Reset code</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg><input id="rsCode" type="text" autocomplete="one-time-code" maxlength="20" autocapitalize="characters" placeholder="10-character code" aria-describedby="rsCodeErr"></div>
+            <p class="a-err" id="rsCodeErr" role="alert"></p>
+          </div>
+          <div class="a-field">
+            <label for="rsPass">New password</label>
+            <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><input id="rsPass" type="password" autocomplete="new-password" maxlength="128" placeholder="At least 8 characters" aria-describedby="rsPassErr"><button type='button' class='pw-toggle' data-for='rsPass' aria-label='Show password' aria-pressed='false'>Show</button></div>
+            <p class="a-err" id="rsPassErr" role="alert"></p>
+          </div>
+          <button class="btn btn-block" type="submit" id="resetBtnSubmit"><span class="btn-label">Change password</span><span class="spinner" aria-hidden="true"></span></button>
+          <p class="a-switch"><button type="button" class="a-link" data-view-btn="login">&larr; Back to log in</button></p>
+        </form>
+      </div>
+      <p class="auth-foot">College project &middot; sample data only</p>
+    </section>
+  </div>
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <span class="brand on-dark" role="img" aria-label="SkillPilot"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 6h15l9 9v27a2.5 2.5 0 0 1-2.5 2.5h-21.5A2.5 2.5 0 0 1 9.5 42V8.5A2.5 2.5 0 0 1 12 6z" fill="#fff"/><path d="M27 6v7a2 2 0 0 0 2 2h7z" fill="#fde2b0"/><path d="M15 36l6-7 5 4.5 7.5-10" fill="none" stroke="#0f1535" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="36" r="2.3" fill="#0f1535"/><circle cx="21" cy="29" r="2.3" fill="#0f1535"/><circle cx="26" cy="33.5" r="2.3" fill="#0f1535"/><circle cx="33.5" cy="23.5" r="3.2" fill="#f97316" stroke="#0f1535" stroke-width="2.2"/><path d="M39.5 2.5l1.8 4.7 4.7 1.8-4.7 1.8-1.8 4.7-1.8-4.7-4.7-1.8 4.7-1.8z" fill="#0f1535"/></svg></span><span class="brand-word" aria-hidden="true">Skill<b>Pilot</b></span></span>
+    </div>
+    <nav aria-label="Main navigation">
+      <button class="nav-item active" data-target="start" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload Resume</button>
+      <button class="nav-item" data-target="dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</button>
+      <button class="nav-item" data-target="analyzer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Skill Gap Analyzer</button>
+      <button class="nav-item" data-target="roadmap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3z"/><path d="M9 7v13M15 4v13"/></svg>Learning Roadmap</button>
+      <button class="nav-item" data-target="interview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Interview Prep</button>
+      <button class="nav-item" data-target="jobs">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Job Matches</button>
+      <button class="nav-item" data-target="profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile</button>
+    </nav>
+    <p class="backend-status" id="backendStatus" data-state="unknown"><i aria-hidden="true"></i><span>Checking backend…</span></p>
+    <p class="side-note">College prototype using fictional sample job data.</p>
+    <div class="user-card" id="userCard">
+      <span class="uc-avatar" id="ucAvatar" aria-hidden="true">?</span>
+      <div class="uc-text"><strong id="ucName">Signed in</strong><small id="ucEmail"></small></div>
+    </div>
+    <div class="side-btns">
+      <button class="reset-btn" id="themeBtn" aria-pressed="false">Dark mode</button>
+      <button class="reset-btn" id="resetBtn">Reset demo</button>
+      <button class="reset-btn logout" id="logoutBtn" type="button">Log out</button>
+    </div>
+  </aside>
+
+  <main class="content" id="main" tabindex="-1">
+
+    <!-- Shown when the FastAPI backend is not running -->
+    <div class="banner err" id="offlineBanner" role="alert" hidden>
+      <strong>The SkillPilot backend is not running.</strong>
+      Open a terminal in the <code>backend</code> folder and run <code>uvicorn app.main:app --reload</code>, then reload this page.
+    </div>
+
+    <!-- ============ STEP 1: UPLOAD RESUME ============ -->
+    <section id="start" class="page active" aria-labelledby="h-start">
+      <header class="page-head hero">
+        <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></span>
+        <div class="ph-text"><h1 id="h-start">Start with your resume</h1>
+        <p>SkillPilot reads your resume, finds your skills, and shows what to learn for the careers you want.</p></div>
+        <svg class="hero-art" viewBox="0 0 260 190" aria-hidden="true" focusable="false">
+          <circle cx="205" cy="45" r="62" fill="#f97316" opacity=".22"/>
+          <circle cx="60" cy="165" r="38" fill="#fbbf24" opacity=".18"/>
+          <rect x="52" y="22" width="132" height="158" rx="14" fill="#ffffff"/>
+          <rect x="68" y="40" width="40" height="40" rx="20" fill="#fbbf24"/>
+          <circle cx="88" cy="55" r="8" fill="#0f1535"/><path d="M73 76c3-10 25-10 30 0" fill="#0f1535"/>
+          <rect x="118" y="44" width="52" height="8" rx="4" fill="#0f1535"/>
+          <rect x="118" y="60" width="36" height="7" rx="3.5" fill="#c9bb9b"/>
+          <rect x="68" y="96" width="102" height="7" rx="3.5" fill="#e6dcc6"/>
+          <rect x="68" y="112" width="86" height="7" rx="3.5" fill="#e6dcc6"/>
+          <rect x="68" y="136" width="30" height="16" rx="8" fill="#fdecc8"/>
+          <rect x="104" y="136" width="36" height="16" rx="8" fill="#ffe4d1"/>
+          <rect x="146" y="136" width="24" height="16" rx="8" fill="#dff3e7"/>
+          <circle cx="188" cy="150" r="26" fill="#f97316"/>
+          <path d="M176 150l9 9 15-18" fill="none" stroke="#0f1535" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </header>
+
+      <ol class="steps">
+        <li><strong>Add your resume</strong><span>Upload a .txt file or paste the text.</span></li>
+        <li><strong>Scan it</strong><span>The backend finds the skills in your resume.</span></li>
+        <li><strong>See your analysis</strong><span>Skill gaps, roadmap, and job matches unlock.</span></li>
+      </ol>
+
+      <div class="card resume-card">
+        <h2>Your resume</h2>
+        <p class="muted">Using a PDF or Word file? Open it, copy all the text, and paste it below.</p>
+
+        <span class="label" id="fileLabel">Resume file (.txt, up to 1 MB)</span>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="resumeFile" accept=".txt,text/plain" class="visually-hidden" aria-labelledby="fileLabel">
+          <label for="resumeFile" class="btn ghost">Choose a .txt file</label>
+          <span class="muted">or drag and drop it here</span>
+        </div>
+        <p class="meta file-info" id="fileInfo" aria-live="polite"></p>
+
+        <label class="label spaced" for="resumeText">Or paste your resume text</label>
+        <textarea id="resumeText" rows="10" placeholder="Paste the text of your resume here" aria-describedby="charCount"></textarea>
+        <p class="meta" id="charCount">0 characters. At least 50 are needed.</p>
+
+        <div class="progress-wrap" id="progressWrap" hidden>
+          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="progressLabel"><span id="progressBar"></span></div>
+          <p class="meta" id="progressLabel">Working…</p>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="scanBtn">Scan Resume</button>
+          <button class="btn ghost" id="sampleBtn">Use sample resume</button>
+          <button class="btn ghost" id="clearBtn" type="button">Clear</button>
+        </div>
+        <p id="scanMsg" class="inline-msg" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section id="dashboard" class="page" aria-labelledby="h-dash">
+      <header class="page-head">
+        <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></span>
+        <div class="ph-text"><h1 id="h-dash">Welcome back!</h1>
+        <p>Your next career opportunity starts with the right skills.</p></div>
+      </header>
+
+      <div class="grid-4">
+        <article class="card stat s-orange"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><div><span class="stat-label">Overall Skill Match</span><strong id="statMatch">0%</strong></div></article>
+        <article class="card stat s-green"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></span><div><span class="stat-label">Skills Mastered</span><strong id="statMastered">0</strong></div></article>
+        <article class="card stat s-amber"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><span class="stat-label">Skills to Improve</span><strong id="statImprove">0</strong></div></article>
+        <article class="card stat s-navy"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></span><div><span class="stat-label">Jobs at 50%+ match</span><strong id="statJobs">0</strong></div></article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card ring-card">
+          <div class="ring" id="ring" style="--p:0" role="img" aria-label="Skill match for your target career"><span id="ringText">0%</span></div>
+          <div>
+            <h2 id="ringTitle">Skill match</h2>
+            <p class="muted" id="ringNote"></p>
+          </div>
+        </article>
+        <article class="card next-step">
+          <h2>Recommended next step</h2>
+          <p id="nextText"></p>
+          <button class="btn" data-go="roadmap">Open roadmap</button>
+        </article>
+      </div>
+
+      <article class="card spaced-card">
+        <h2>Skill coverage for your target career</h2>
+        <div class="stack" id="stackBar" role="img" aria-label="Skill coverage"></div>
+        <div class="legend" id="stackLegend"></div>
+      </article>
+
+      <h2 class="section-title">Best-fit careers for your resume</h2>
+      <div class="card"><div id="fitList"></div></div>
+
+      <h2 class="section-title">Top recommended skills</h2>
+      <p class="meta">Ranked by the skill-upgrade priority estimate (see how it works in the Skill Gap Analyzer).</p>
+      <div class="grid-3" id="recSkills"></div>
+    </section>
+
+    <!-- ============ SKILL GAP ANALYZER ============ -->
+    <section id="analyzer" class="page" aria-labelledby="h-an">
+      <header class="page-head">
+        <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+        <div class="ph-text"><h1 id="h-an">Skill Gap Analyzer</h1>
+        <p>Your resume skills compared with a target career.</p></div>
+      </header>
+
+      <div class="card" id="healthCard"></div>
+
+      <div class="card spaced-card">
+        <div class="field">
+          <span class="label" id="skillsLabel">Skills found in your resume</span>
+          <ul class="chips" id="skillsList" aria-labelledby="skillsLabel"></ul>
+        </div>
+        <div class="field">
+          <label class="label" for="careerSelect">Target career</label>
+          <select id="careerSelect">
+            <option value="ai">AI Engineer</option>
+            <option value="data">Data Analyst</option>
+            <option value="web">Web Developer</option>
+            <option value="ml">Machine Learning Engineer</option>
+          </select>
+        </div>
+        <button class="btn" id="analyzeBtn">Analyze My Skills</button>
+      </div>
+
+      <div id="results" class="card results" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- ============ LEARNING ROADMAP ============ -->
+    <section id="roadmap" class="page" aria-labelledby="h-rm">
+      <header class="page-head">
+        <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3z"/><path d="M9 7v13M15 4v13"/></svg></span>
+        <div class="ph-text"><h1 id="h-rm">Learning Roadmap</h1>
+        <p id="rmSub">A plan built from your missing skills.</p></div>
+      </header>
+      <div class="card">
+        <div class="row-between"><strong>Overall progress</strong><span id="overallText">0 of 0 weeks</span></div>
+        <div class="bar big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Roadmap progress" id="overallBarWrap"><span id="overallBar"></span></div>
+        <p class="meta rm-note">Steps are ordered by the skill-upgrade priority estimate. To finish a step, upload your project file and write a short note about what you built. The next step unlocks after that. This demo records the file name and your note in this browser. A real product would add mentor or automated review.</p>
+      </div>
+      <ol class="timeline" id="roadmapList"></ol>
+    </section>
+
+    <!-- ============ INTERVIEW PREP ============ -->
+    <section id="interview" class="page" aria-labelledby="h-iv">
+      <header class="page-head">
+        <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></span>
+        <div class="ph-text"><h1 id="h-iv">Interview Prep</h1>
+        <p id="ivSub">Practice for the roles you are targeting.</p></div>
+      </header>
+      <p class="notice">Practice questions are written for this project. Skills you are missing come first.</p>
+      <div class="card iv-progress">
+        <div class="row-between"><strong>Practice progress</strong><span id="ivProgressText">0 of 0 practised</span></div>
+        <div class="bar big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Interview practice progress" id="ivBarWrap"><span id="ivBar"></span></div>
+      </div>
+      <div class="grid-2 iv-grid" id="ivList"></div>
+    </section>
+
+    <!-- ============ JOB MATCHES ============ -->
+    <section id="jobs" class="page" aria-labelledby="h-jobs">
+      <header class="page-head">
+        <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></span>
+        <div class="ph-text"><h1 id="h-jobs">Job Matches</h1>
+        <p>Roles that fit the skills in your resume, and what companies ask for.</p></div>
+      </header>
+      <p class="notice" id="jobsNotice">These listings are fictional demonstration data. They are not real vacancies.</p>
+
+      <div class="card demand-card">
+        <h2>Skills companies ask for most</h2>
+        <p class="muted" id="demandNote">Counted across the sample listings.</p>
+        <div id="demandList"></div>
+      </div>
+
+      <div class="toolbar">
+        <label class="label" for="jobCareer">Show</label>
+        <select id="jobCareer">
+          <option value="target">Jobs for my target career</option>
+          <option value="all">All sample jobs</option>
+        </select>
+        <label class="label" for="jobSort">Sort by</label>
+        <select id="jobSort">
+          <option value="match">Highest match</option>
+          <option value="title">Job title (A to Z)</option>
+        </select>
+        <span class="meta" id="jobCount" aria-live="polite"></span>
+      </div>
+      <div class="grid-3" id="jobGrid"></div>
+    </section>
+
+    <!-- ============ PROFILE ============ -->
+    <section id="profile" class="page" aria-labelledby="h-pr">
+      <header class="page-head">
+        <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+        <div class="ph-text"><h1 id="h-pr">Profile</h1>
+        <p>Your account and resume details. You can edit your name and career goal.</p></div>
+      </header>
+      <article class="card profile">
+        <div class="avatar" id="avatar" aria-hidden="true">ST</div>
+        <div class="profile-body">
+          <h2 id="profName">Student</h2>
+          <dl>
+            <div><dt>Career goal</dt><dd id="profGoal">AI Engineer</dd></div>
+            <div><dt>Current level</dt><dd id="profLevel">Beginner</dd></div>
+          </dl>
+          <span class="label">Learning progress</span>
+          <div class="bar big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Learning progress" id="profileBarWrap"><span id="profileBar" style="width:0%"></span></div>
+          <span class="muted" id="profileText">0% of the roadmap complete</span>
+          <span class="label spaced">Skills currently known</span>
+          <ul class="chips" id="profileSkills"></ul>
+          <div class="btn-row spaced-btn"><button class="btn ghost" data-report="1">Download report</button><button class="btn ghost danger-outline" type="button" data-logout="1">Log out</button></div>
+        </div>
+      </article>
+
+      <article class="card spaced-card">
+        <h2>Edit profile</h2>
+        <form id="profileForm" class="form-grid" novalidate>
+          <div class="field">
+            <label class="label" for="pfName">Name</label>
+            <input type="text" id="pfName" maxlength="80" autocomplete="name">
+          </div>
+          <div class="field">
+            <label class="label" for="pfEmail">Email (your login)</label>
+            <input type="email" id="pfEmail" readonly aria-describedby="pfEmailHelp">
+            <p class="meta" id="pfEmailHelp">Your login email cannot be changed here.</p>
+          </div>
+          <div class="field">
+            <label class="label" for="pfGoal">Career goal</label>
+            <select id="pfGoal"></select>
+          </div>
+          <div class="field form-actions">
+            <button class="btn" type="submit">Save profile</button>
+          </div>
+        </form>
+        <p class="inline-msg" id="pfErr" aria-live="polite"></p>
+      </article>
+
+      <article class="card spaced-card">
+        <div class="row-between">
+          <h2>Saved analyses</h2>
+          <button class="btn ghost small" id="refreshHistory" type="button">Refresh</button>
+        </div>
+        <p class="muted">Use “Save analysis” in the Skill Gap Analyzer to keep a snapshot here.</p>
+        <div id="historyList"></div>
+        <div id="historyDetail" class="history-detail" hidden></div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+/* ===== SkillPilot offline engine =====
+   The same logic as backend/app/services.py, written in JavaScript so the website
+   still works when no Python backend is running (for example when you double-click
+   index.html). Data is stored in this browser only (localStorage). */
+const SKILLPILOT_DATA = {"skills": {"Python": {"keywords": ["python"], "weeks": 2, "related": [], "activity": "Project: Write a script that cleans a list of student marks."}, "NumPy": {"keywords": ["numpy"], "weeks": 2, "related": ["Pandas"], "activity": "Activity: Solve 10 array problems and share your notebook."}, "Pandas": {"keywords": ["pandas"], "weeks": 2, "related": ["NumPy"], "activity": "Project: Analyze a sample sales CSV with Pandas."}, "SQL": {"keywords": ["sql", "mysql", "postgresql"], "weeks": 2, "related": [], "activity": "Project: Design a small database and write 10 queries."}, "Git": {"keywords": ["git", "github"], "weeks": 1, "related": [], "activity": "Activity: Create a repository with at least 5 commits."}, "Statistics": {"keywords": ["statistics", "statistical", "probability"], "weeks": 2, "related": [], "activity": "Activity: Summarize a dataset using mean, median, and spread."}, "Machine Learning": {"keywords": ["machine learning"], "weeks": 3, "related": ["scikit-learn", "Deep Learning"], "activity": "Project: Train a simple model and report its accuracy."}, "Deep Learning": {"keywords": ["deep learning", "neural network", "neural networks", "tensorflow", "pytorch"], "weeks": 4, "related": ["Machine Learning"], "activity": "Project: Train a small neural network on a sample dataset."}, "Model Deployment": {"keywords": ["model deployment", "deploy models", "flask", "fastapi", "docker"], "weeks": 2, "related": ["REST APIs"], "activity": "Project: Serve a trained model through a small web API."}, "scikit-learn": {"keywords": ["scikit-learn", "scikit learn", "sklearn"], "weeks": 1, "related": ["Machine Learning"], "activity": "Project: Train and test a classifier with scikit-learn."}, "Data Visualization": {"keywords": ["data visualization", "matplotlib", "seaborn", "tableau", "power bi"], "weeks": 2, "related": ["Excel"], "activity": "Project: Build a one-page chart report from a dataset."}, "Excel": {"keywords": ["excel"], "weeks": 1, "related": [], "activity": "Activity: Build a spreadsheet with formulas and a pivot table."}, "HTML": {"keywords": ["html", "html5"], "weeks": 1, "related": [], "activity": "Project: Build a personal page with semantic HTML."}, "CSS": {"keywords": ["css", "css3"], "weeks": 2, "related": [], "activity": "Project: Style your page with Flexbox and Grid."}, "JavaScript": {"keywords": ["javascript"], "weeks": 3, "related": [], "activity": "Project: Build a to-do list with JavaScript."}, "Responsive Design": {"keywords": ["responsive"], "weeks": 2, "related": ["CSS"], "activity": "Activity: Make your page work on phone, tablet, and desktop."}, "React": {"keywords": ["react"], "weeks": 3, "related": ["JavaScript"], "activity": "Project: Build a small app with React components."}, "REST APIs": {"keywords": ["rest api", "rest apis", "restful"], "weeks": 2, "related": [], "activity": "Project: Build a small API with GET and POST routes."}, "Testing": {"keywords": ["unit test", "unit tests", "unit testing", "pytest", "testing"], "weeks": 2, "related": [], "activity": "Activity: Write 10 unit tests for one of your projects."}}, "careers": {"ai": {"name": "AI Engineer", "skills": [{"skill": "Python", "relevance": 5, "why": "The main language used for AI and data work."}, {"skill": "NumPy", "relevance": 3, "why": "Fast number handling that most data libraries build on."}, {"skill": "Pandas", "relevance": 4, "why": "The standard tool for cleaning and exploring tables of data."}, {"skill": "SQL", "relevance": 3, "why": "Lets you pull data out of company databases."}, {"skill": "Git", "relevance": 2, "why": "Tracks your code changes and lets you work in a team."}, {"skill": "Statistics", "relevance": 4, "why": "Helps you understand data and judge whether a model's results can be trusted."}, {"skill": "Machine Learning", "relevance": 5, "why": "The core of AI work: training models that learn patterns from data."}, {"skill": "Deep Learning", "relevance": 5, "why": "Powers image, language, and speech systems built with neural networks."}, {"skill": "Model Deployment", "relevance": 4, "why": "Turns a trained model into a tool people can actually use."}]}, "data": {"name": "Data Analyst", "skills": [{"skill": "Python", "relevance": 4, "why": "Automates data cleaning and analysis."}, {"skill": "SQL", "relevance": 5, "why": "Lets you pull data out of company databases."}, {"skill": "Pandas", "relevance": 5, "why": "The standard tool for cleaning and exploring tables of data."}, {"skill": "Git", "relevance": 2, "why": "Tracks your code changes and lets you work in a team."}, {"skill": "Data Visualization", "relevance": 5, "why": "Charts help you explain findings to people who do not read code."}, {"skill": "Statistics", "relevance": 4, "why": "Lets you separate real trends from random noise."}, {"skill": "Excel", "relevance": 4, "why": "Most teams still share and review data in spreadsheets."}]}, "web": {"name": "Web Developer", "skills": [{"skill": "HTML", "relevance": 5, "why": "The structure of every web page."}, {"skill": "CSS", "relevance": 5, "why": "Controls layout, color, and the look of a site."}, {"skill": "JavaScript", "relevance": 5, "why": "Adds interactivity such as menus, forms, and live updates."}, {"skill": "Git", "relevance": 3, "why": "Tracks your code changes and lets you work in a team."}, {"skill": "Responsive Design", "relevance": 4, "why": "Makes sites work on phones, tablets, and desktops."}, {"skill": "React", "relevance": 4, "why": "A popular library for building larger interactive apps."}]}, "ml": {"name": "Machine Learning Engineer", "skills": [{"skill": "Python", "relevance": 5, "why": "The main language used for machine learning."}, {"skill": "NumPy", "relevance": 4, "why": "Fast number handling that most data libraries build on."}, {"skill": "Pandas", "relevance": 4, "why": "The standard tool for cleaning and exploring tables of data."}, {"skill": "SQL", "relevance": 2, "why": "Lets you pull data out of company databases."}, {"skill": "Git", "relevance": 2, "why": "Tracks your code changes and lets you work in a team."}, {"skill": "Statistics", "relevance": 5, "why": "Underpins model evaluation, testing, and feature choices."}, {"skill": "Machine Learning", "relevance": 5, "why": "You need the core algorithms before building production systems."}, {"skill": "scikit-learn", "relevance": 5, "why": "A beginner-friendly Python library for training and testing models."}]}}, "jobs": [{"id": 1, "title": "AI Engineer Intern", "company": "Orbit AI Studio (Sample Data)", "description": "Support the AI team by training small models in Python and cleaning datasets with Pandas and NumPy. Basic machine learning and statistics knowledge is expected.", "experience_level": "Entry", "career_key": "ai", "skills": ["Python", "Pandas", "NumPy", "Machine Learning", "Statistics"]}, {"id": 2, "title": "Junior AI Engineer", "company": "Kestrel Labs (Sample Data)", "description": "Build and test deep learning models for text and image tasks. You will use Python and PyTorch, keep code in Git, and help deploy models behind a REST API.", "experience_level": "Junior", "career_key": "ai", "skills": ["Python", "Deep Learning", "Machine Learning", "Git", "REST APIs", "Model Deployment"]}, {"id": 3, "title": "AI Developer", "company": "Brightline AI (Sample Data)", "description": "Turn trained models into services with FastAPI and Docker. Work with SQL databases and write unit tests in pytest.", "experience_level": "Junior", "career_key": "ai", "skills": ["Python", "Model Deployment", "SQL", "Testing", "Git"]}, {"id": 4, "title": "Applied AI Associate", "company": "Helix Research (Sample Data)", "description": "Apply machine learning and statistics to business problems using Python, Pandas and scikit-learn. Present results with matplotlib charts.", "experience_level": "Junior", "career_key": "ai", "skills": ["Python", "Pandas", "Machine Learning", "Statistics", "scikit-learn", "Data Visualization"]}, {"id": 5, "title": "Deep Learning Trainee", "company": "Nimbus Neural (Sample Data)", "description": "Train neural network models with TensorFlow, track experiments in Git, and use NumPy for data preparation.", "experience_level": "Entry", "career_key": "ai", "skills": ["Python", "NumPy", "Deep Learning", "Git"]}, {"id": 6, "title": "AI Engineer", "company": "Vertex Cognition (Sample Data)", "description": "Own the full model lifecycle: data in SQL, training in Python, statistics for validation, machine learning and deep learning methods, and model deployment with Docker.", "experience_level": "Mid", "career_key": "ai", "skills": ["Python", "SQL", "Statistics", "Machine Learning", "Deep Learning", "Model Deployment"]}, {"id": 7, "title": "Junior Python AI Developer", "company": "Lumen Data Works (Sample Data)", "description": "Write clean Python code for AI features, maintain Git history, use Pandas for preprocessing, and connect services through a REST API.", "experience_level": "Entry", "career_key": "ai", "skills": ["Python", "Pandas", "Git", "REST APIs"]}, {"id": 8, "title": "Junior Data Analyst", "company": "Northwind Analytics (Sample Data)", "description": "Pull data with SQL, clean it with Python and Pandas, and build dashboards using Tableau or Power BI.", "experience_level": "Entry", "career_key": "data", "skills": ["Python", "SQL", "Pandas", "Data Visualization"]}, {"id": 9, "title": "Business Data Analyst", "company": "Meridian Retail (Sample Data)", "description": "Analyse sales data in Excel and SQL, apply basic statistics, and report trends with clear charts.", "experience_level": "Junior", "career_key": "data", "skills": ["Excel", "SQL", "Statistics", "Data Visualization"]}, {"id": 10, "title": "Data Analyst Intern", "company": "Greenleaf Insights (Sample Data)", "description": "Clean spreadsheets in Excel, write simple SQL queries, and use Python for repeat reports. Git is used for sharing scripts.", "experience_level": "Entry", "career_key": "data", "skills": ["Excel", "SQL", "Python", "Git"]}, {"id": 11, "title": "Reporting Analyst", "company": "Summit Metrics (Sample Data)", "description": "Create weekly reports with Excel and data visualization tools such as Power BI. Use SQL for extracts and statistics for checks.", "experience_level": "Junior", "career_key": "data", "skills": ["Excel", "SQL", "Data Visualization", "Statistics"]}, {"id": 12, "title": "Data Analyst", "company": "Kestrel Insights (Sample Data)", "description": "Use Python, Pandas and matplotlib to explore data, SQL to query warehouses, statistics to test findings, and Git to track notebooks.", "experience_level": "Mid", "career_key": "data", "skills": ["Python", "Pandas", "SQL", "Statistics", "Data Visualization", "Git"]}, {"id": 13, "title": "Marketing Data Analyst", "company": "Pulse Media (Sample Data)", "description": "Analyse campaign results with SQL and Excel, visualise them with Tableau, and use probability and statistical tests.", "experience_level": "Junior", "career_key": "data", "skills": ["SQL", "Excel", "Data Visualization", "Statistics"]}, {"id": 14, "title": "Junior BI Analyst", "company": "Atlas Reporting (Sample Data)", "description": "Build dashboards using Power BI and SQL, and automate data cleaning in Python with Pandas.", "experience_level": "Junior", "career_key": "data", "skills": ["SQL", "Data Visualization", "Python", "Pandas"]}, {"id": 15, "title": "Web Developer Trainee", "company": "Pixel Forge (Sample Data)", "description": "Build web pages using HTML, CSS and JavaScript. Make layouts responsive and keep code in Git.", "experience_level": "Entry", "career_key": "web", "skills": ["HTML", "CSS", "JavaScript", "Git", "Responsive Design"]}, {"id": 16, "title": "Junior Frontend Developer", "company": "Bluebird Digital (Sample Data)", "description": "Create interactive interfaces using React and JavaScript, styled with CSS and checked across screen sizes with responsive design.", "experience_level": "Junior", "career_key": "web", "skills": ["React", "JavaScript", "CSS", "Responsive Design", "Git"]}, {"id": 17, "title": "Frontend Developer", "company": "Cobalt Studio (Sample Data)", "description": "Develop React components, consume a REST API, write unit tests, and use Git every day. Strong HTML5 and CSS3 skills needed.", "experience_level": "Mid", "career_key": "web", "skills": ["React", "JavaScript", "HTML", "CSS", "REST APIs", "Testing", "Git"]}, {"id": 18, "title": "Website Intern", "company": "Maple Web Works (Sample Data)", "description": "Help update company websites with HTML, CSS and a little JavaScript. Learn responsive layouts on the job.", "experience_level": "Entry", "career_key": "web", "skills": ["HTML", "CSS", "JavaScript", "Responsive Design"]}, {"id": 19, "title": "Web Developer", "company": "Harbor Creative (Sample Data)", "description": "Build responsive marketing sites using HTML, CSS and JavaScript. Connect forms to a REST API and keep work in Git.", "experience_level": "Junior", "career_key": "web", "skills": ["HTML", "CSS", "JavaScript", "Responsive Design", "REST APIs", "Git"]}, {"id": 20, "title": "UI Developer", "company": "Orchid Interfaces (Sample Data)", "description": "Turn designs into accessible, responsive pages using HTML5, CSS3 and React.", "experience_level": "Junior", "career_key": "web", "skills": ["HTML", "CSS", "React", "Responsive Design"]}, {"id": 21, "title": "Junior Full-Stack Developer", "company": "Anchor Apps (Sample Data)", "description": "Work on JavaScript and React front ends with a Python and SQL backend. Use Git, REST APIs and unit testing.", "experience_level": "Mid", "career_key": "web", "skills": ["JavaScript", "React", "Python", "SQL", "REST APIs", "Git", "Testing"]}, {"id": 22, "title": "Machine Learning Intern", "company": "Orbit AI Studio (Sample Data)", "description": "Train and evaluate simple models with scikit-learn, and prepare data with Pandas and NumPy.", "experience_level": "Entry", "career_key": "ml", "skills": ["Python", "NumPy", "Pandas", "Machine Learning", "scikit-learn"]}, {"id": 23, "title": "Junior ML Engineer", "company": "Quantum Leaf (Sample Data)", "description": "Build, test and tune machine learning models, check results with statistics, and track code in Git. Use SQL to prepare features.", "experience_level": "Junior", "career_key": "ml", "skills": ["Python", "Machine Learning", "Statistics", "SQL", "Git", "scikit-learn"]}, {"id": 24, "title": "Data Science Associate", "company": "Kestrel Insights (Sample Data)", "description": "Use Python, Pandas, SQL, statistics and machine learning to answer business questions.", "experience_level": "Junior", "career_key": "ml", "skills": ["Python", "Pandas", "SQL", "Statistics", "Machine Learning"]}, {"id": 25, "title": "ML Engineer", "company": "Vertex Cognition (Sample Data)", "description": "Develop machine learning pipelines using scikit-learn and NumPy, apply statistics for evaluation, deploy with FastAPI, and write pytest tests.", "experience_level": "Mid", "career_key": "ml", "skills": ["Python", "NumPy", "Machine Learning", "scikit-learn", "Statistics", "Model Deployment", "Testing"]}, {"id": 26, "title": "ML Research Assistant", "company": "Aurora Labs (Sample Data)", "description": "Run experiments on classic algorithms in Python with NumPy and Pandas, document statistics and results, and use Git for reproducibility. Machine learning background preferred.", "experience_level": "Entry", "career_key": "ml", "skills": ["Python", "NumPy", "Pandas", "Statistics", "Machine Learning", "Git"]}, {"id": 27, "title": "Applied ML Trainee", "company": "Lumen Data Works (Sample Data)", "description": "Learn to train machine learning models with scikit-learn, evaluate them with statistics, and visualise results with matplotlib.", "experience_level": "Entry", "career_key": "ml", "skills": ["Python", "scikit-learn", "Statistics", "Data Visualization", "Machine Learning"]}, {"id": 28, "title": "Junior MLOps Engineer", "company": "Nimbus Cloud (Sample Data)", "description": "Package machine learning models with Docker, serve them through a REST API, and run tests. Git and Python knowledge required.", "experience_level": "Junior", "career_key": "ml", "skills": ["Python", "Machine Learning", "Model Deployment", "REST APIs", "Testing", "Git"]}], "formula": {"name": "Skill-upgrade priority estimate (0 to 100)", "equation": "100 x (0.35 x demand + 0.30 x relevance + 0.20 x ease + 0.15 x match gain)", "weights": {"demand": 0.35, "relevance": 0.3, "ease": 0.2, "match_gain": 0.15}, "parts": [{"key": "demand", "label": "Demand (35%)", "text": "How many of the sample job postings ask for the skill."}, {"key": "relevance", "label": "Career relevance (30%)", "text": "How important the skill is for your chosen career, rated 1 to 5 in careers.json."}, {"key": "ease", "label": "Learning effort (20%)", "text": "Skills that take fewer weeks score higher. 1 week = 1.0 and 5 or more weeks = 0.2."}, {"key": "match_gain", "label": "Job-match gain (15%)", "text": "How much your average match with the sample jobs for this career would rise. 15 points or more earns the full score."}], "tiers": "High priority: 60 or more. Medium: 45 to 59. Lower: below 45.", "disclaimer": "This is a skill-upgrade priority estimate based on fictional sample data. It does not guarantee a higher salary, an interview or a job."}, "data_label": "Demonstration data: fictional sample job postings written for this college project. These are not live job-market statistics."};
+
+const LocalEngine = (function () {
+  const D = SKILLPILOT_DATA;
+  const DB_KEY = "skillpilot-local-db";
+
+  /* ----- tiny database in the browser ----- */
+  let mem = null;
+  function db() {
+    if (mem) return mem;
+    try { mem = JSON.parse(localStorage.getItem(DB_KEY)); } catch (e) { mem = null; }
+    if (!mem) mem = { users: [], resumes: [], analyses: [], next: { user: 1, resume: 1, analysis: 1 } };
+    mem.sessions = mem.sessions || [];       // demo-mode logins
+    mem.resets = mem.resets || [];           // demo-mode password reset codes
+    return mem;
+  }
+  function persist() { try { localStorage.setItem(DB_KEY, JSON.stringify(mem)); } catch (e) { /* ignore */ } }
+  const now = () => new Date().toISOString();
+
+  class Err extends Error { constructor(message, status) { super(message); this.status = status || 400; } }
+
+  /* ----- skills ----- */
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = {};
+  Object.keys(D.skills).forEach((s) => {
+    patterns[s] = D.skills[s].keywords.map((k) => new RegExp("(^|[^a-z0-9+#])" + escapeRe(k.toLowerCase()) + "($|[^a-z0-9+#])"));
+  });
+  function extract(text) {
+    const lower = (text || "").toLowerCase();
+    return Object.keys(D.skills).filter((s) => patterns[s].some((p) => p.test(lower)));
+  }
+  function detectName(text) {
+    const first = (text || "").split("\n").map((l) => l.trim()).find((l) => l);
+    if (!first) return "";
+    const ok = /^[A-Za-z][A-Za-z .'-]{1,38}$/.test(first) && first.split(/\s+/).length <= 4;
+    return ok && !/resume|curriculum|cv/i.test(first) ? first : "";
+  }
+  function detectEmail(text) { const m = /[\w.+-]+@[\w-]+\.[\w.]+/.exec(text || ""); return m ? m[0] : ""; }
+
+  const percent = (points, total) => (total ? Math.floor((points / total) * 100 + 0.5) : 0);
+  function status(skill, have) {
+    if (have.indexOf(skill) !== -1) return "matched";
+    return (D.skills[skill].related || []).some((r) => have.indexOf(r) !== -1) ? "partial" : "missing";
+  }
+  function matchPercent(required, have) {
+    let pts = 0;
+    required.forEach((s) => { const st = status(s, have); pts += st === "matched" ? 1 : st === "partial" ? 0.5 : 0; });
+    return percent(pts, required.length);
+  }
+
+  /* ----- scoring (same numbers as backend/app/scoring.py) ----- */
+  const W = { demand: 0.35, relevance: 0.30, ease: 0.20, match_gain: 0.15 };
+  const MAX_WEEKS = 5, CAP = 15, HIGH = 60, MEDIUM = 45;
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const easeScore = (w) => r3(1 - (Math.max(1, Math.min(w, MAX_WEEKS)) - 1) / MAX_WEEKS);
+  const gainScore = (g) => r3(Math.min(Math.max(g, 0) / CAP, 1));
+  const priority = (p) => Math.round(100 * (W.demand * p.demand + W.relevance * p.relevance + W.ease * p.ease + W.match_gain * p.match_gain) * 10) / 10;
+  const tier = (s) => (s >= HIGH ? "high" : s >= MEDIUM ? "medium" : "lower");
+
+  /* ----- helpers ----- */
+  function career(key) {
+    const c = D.careers[key];
+    if (!c) throw new Err("Unknown career '" + key + "'. Valid careers: " + Object.keys(D.careers).join(", ") + ".", 404);
+    return c;
+  }
+  // Only YOUR resumes are visible. Someone else's resume looks like "not found".
+  function resumeSkills(id, uid) {
+    const r = db().resumes.find((x) => x.id === id && x.user_id === uid);
+    if (!r) throw new Err("Resume not found. Please scan your resume again.", 404);
+    return r;
+  }
+  function frequency() {
+    const f = {};
+    D.jobs.forEach((j) => j.skills.forEach((s) => { f[s] = (f[s] || 0) + 1; }));
+    return f;
+  }
+  const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+
+  function gap(key, have) {
+    const c = career(key);
+    const items = c.skills.map((s) => {
+      const st = status(s.skill, have);
+      return { skill: s.skill, status: st, relevance: s.relevance, why: s.why, weeks: D.skills[s.skill].weeks,
+               because: st === "partial" ? D.skills[s.skill].related.filter((r) => have.indexOf(r) !== -1) : [] };
+    });
+    const matched = items.filter((i) => i.status === "matched");
+    const partial = items.filter((i) => i.status === "partial");
+    const missing = items.filter((i) => i.status === "missing");
+    const f = frequency(), total = D.jobs.length;
+    const demand = partial.concat(missing).map((i) => ({ skill: i.skill, status: i.status, job_count: f[i.skill] || 0,
+      total_jobs: total, percent: percent(f[i.skill] || 0, total) }))
+      .sort((a, b) => b.job_count - a.job_count || a.skill.localeCompare(b.skill));
+    return { career: { key: key, name: c.name }, total_required: items.length,
+      match_percent: percent(matched.length + 0.5 * partial.length, items.length),
+      items: items, matched: matched, partial: partial, missing: missing, demand: demand, data_label: D.data_label };
+  }
+
+  function recommend(key, have, g) {
+    g = g || gap(key, have);
+    const f = frequency(), total = D.jobs.length;
+    let cj = D.jobs.filter((j) => j.career_key === key);
+    if (!cj.length) cj = D.jobs;
+    const out = g.missing.map((item) => {
+      const skill = item.skill, count = f[skill] || 0;
+      const gains = [];
+      let reach = 0;
+      cj.forEach((j) => {
+        if (j.skills.indexOf(skill) !== -1) {
+          const before = matchPercent(j.skills, have), after = matchPercent(j.skills, have.concat([skill]));
+          gains.push(after - before);
+          if (before < 50 && after >= 50) reach++;
+        } else gains.push(0);
+      });
+      const avg = gains.length ? gains.reduce((a, b) => a + b, 0) / gains.length : 0;
+      const parts = { demand: total ? r3(count / total) : 0, relevance: r3(item.relevance / 5),
+                      ease: easeScore(item.weeks), match_gain: gainScore(avg) };
+      const score = priority(parts);
+      let reason = skill + " appears in " + count + " of " + total + " sample job postings (" + percent(count, total) + "%). " +
+        "It is rated " + item.relevance + "/5 for the " + g.career.name + " career. " +
+        "A beginner can usually cover it in about " + plural(item.weeks, "week") + ". " +
+        "Learning it would raise your average match with the " + cj.length + " sample " + g.career.name +
+        " jobs by about " + Math.round(avg) + " points";
+      reason += reach ? " and lift " + reach + " of them to a 50% match or more." : ".";
+      return { skill: skill, priority_score: score, tier: tier(score), parts: parts, job_count: count, total_jobs: total,
+        relevance: item.relevance, est_weeks: item.weeks, avg_match_gain: Math.round(avg * 10) / 10,
+        jobs_reaching_50: reach, why: item.why, reason: reason };
+    });
+    out.sort((a, b) => b.priority_score - a.priority_score || a.skill.localeCompare(b.skill));
+    out.forEach((r, i) => { r.rank = i + 1; });
+    return out;
+  }
+
+  function roadmap(key, recs) {
+    const steps = recs.slice(0, 5).map((r) => ({ id: r.skill, skill: r.skill, title: "Learn " + r.skill, desc: r.why,
+      project: D.skills[r.skill].activity || "Project: Build a small project that uses " + r.skill + ".",
+      est_weeks: r.est_weeks, priority_score: r.priority_score }));
+    if (!steps.length) steps.push({ id: "capstone", skill: null, title: "Build a " + career(key).name + " capstone project",
+      desc: "You cover every listed skill. Combine them in one complete project.",
+      project: "Project: Build and document one end-to-end project.", est_weeks: 2, priority_score: null });
+    steps.push({ id: "portfolio", skill: null, title: "GitHub Portfolio and Resume Preparation",
+      desc: "Publish your work and present it clearly.",
+      project: "Activity: Push your projects to GitHub and update your resume.", est_weeks: 1, priority_score: null });
+    return steps;
+  }
+
+  function full(uid, resumeId, key) {
+    const r = resumeSkills(resumeId, uid);
+    const user = db().users.find((u) => u.id === r.user_id);
+    const have = r.skills;
+    const g = gap(key, have);
+    const recs = recommend(key, have, g);
+    const fit = Object.keys(D.careers).map((k) => ({ key: k, name: D.careers[k].name,
+      match_percent: matchPercent(D.careers[k].skills.map((s) => s.skill), have) }))
+      .sort((a, b) => b.match_percent - a.match_percent);
+    return { resume: { id: r.id, user_id: r.user_id, filename: r.filename, name: user.name || "", email: user.email || "", skills: have },
+      career: g.career, gap: g, recommendations: recs, roadmap: roadmap(key, recs), career_fit: fit,
+      jobs_at_50: D.jobs.filter((j) => matchPercent(j.skills, have) >= 50).length,
+      total_jobs: D.jobs.length, formula: D.formula, data_label: D.data_label };
+  }
+
+  function jobRows(jobs, have) {
+    return jobs.map((j) => {
+      const st = {};
+      j.skills.forEach((s) => { st[s] = status(s, have); });
+      const pick = (v) => j.skills.filter((s) => st[s] === v);
+      return { id: j.id, title: j.title, company: j.company, description: j.description,
+        experience_level: j.experience_level, career_key: j.career_key, skills: j.skills.slice(),
+        match_percent: matchPercent(j.skills, have), matched_skills: pick("matched"),
+        partial_skills: pick("partial"), missing_skills: pick("missing") };
+    });
+  }
+
+  /* ----- request handler: same paths as the FastAPI backend ----- */
+  const int = (v) => (v === null || v === undefined || v === "" ? null : parseInt(v, 10));
+
+  // Who is logged in? (demo mode keeps sessions in this browser)
+  function requireUser(token) {
+    const D_ = db();
+    const s = token ? D_.sessions.find((x) => x.token === token && x.exp > Date.now()) : null;
+    const u = s ? D_.users.find((x) => x.id === s.uid) : null;
+    if (!u) throw new Err("Your session has expired. Please log in again.", 401);
+    return u;
+  }
+
+  function handle(path, method, body, token) {
+    const url = new URL(path, "http://local");
+    const p = url.pathname, q = url.searchParams, b = body || {};
+    let m;
+    if (method === "GET" && p === "/health") return { status: "ok", sample_jobs: D.jobs.length, data_label: D.data_label };
+
+    const me = requireUser(token);            // everything below needs a login
+    const uid = me.id;
+    const D_ = db();
+
+    if (method === "GET" && p === "/careers")
+      return Object.keys(D.careers).map((k) => ({ key: k, name: D.careers[k].name, skill_count: D.careers[k].skills.length }));
+    if ((m = /^\/careers\/(\w+)$/.exec(p)) && method === "GET") {
+      const c = career(m[1]);
+      return { key: m[1], name: c.name, required_skills: c.skills.map((s) => ({ skill: s.skill, relevance: s.relevance, why: s.why, weeks: D.skills[s.skill].weeks })) };
+    }
+
+    if (method === "POST" && p === "/skills/extract") {
+      if (!String(b.text || "").trim()) throw new Err("Please send some text to scan.");
+      const s = extract(b.text);
+      return { skills: s, count: s.length };
+    }
+
+    if (method === "POST" && p === "/resume/analyze") {
+      const text = String(b.text || "").trim();
+      if (text.length < 20) throw new Err("The resume text is too short. Paste at least a few lines.");
+      const skills = extract(text);
+      if (!skills.length) throw new Err("No known skills were found. Make sure your resume lists skills such as Python, SQL or HTML.");
+      const r = { id: D_.next.resume++, user_id: uid, filename: (b.filename || "").split(/[\\/]/).pop().slice(0, 120) || null, raw_text: text, skills: skills, created_at: now() };
+      D_.resumes.push(r);
+      persist();
+      return { resume_id: r.id, user_id: uid, name: me.name, email: me.email, skills: skills, skill_count: skills.length };
+    }
+
+    if (method === "GET" && p === "/jobs") {
+      const rid = int(q.get("resume_id")), c = q.get("career");
+      const have = rid !== null ? resumeSkills(rid, uid).skills : [];
+      let jobs = D.jobs;
+      if (c) { career(c); jobs = jobs.filter((j) => j.career_key === c); }
+      const rows = jobRows(jobs, have);
+      return { data_label: D.data_label, count: rows.length, jobs: rows };
+    }
+    if (method === "GET" && p === "/jobs/demand") {
+      const rid = int(q.get("resume_id")), limit = Math.max(1, Math.min(int(q.get("limit")) || 8, 50));
+      const have = rid !== null ? resumeSkills(rid, uid).skills : [];
+      const f = frequency(), total = D.jobs.length;
+      const ranked = Object.keys(f).sort((a, b) => f[b] - f[a] || a.localeCompare(b)).slice(0, limit);
+      return { data_label: D.data_label, total_jobs: total,
+        skills: ranked.map((s) => ({ skill: s, job_count: f[s], percent: percent(f[s], total), have: have.indexOf(s) !== -1 })) };
+    }
+
+    if (method === "POST" && /^\/analysis\//.test(p)) {
+      if (p === "/analysis/full") return full(uid, b.resume_id, b.career);
+      let have;
+      if (b.resume_id !== undefined && b.resume_id !== null) have = resumeSkills(b.resume_id, uid).skills;
+      else if (Array.isArray(b.skills)) have = b.skills.filter((s) => D.skills[s]);
+      else throw new Err("Send either a resume_id or a list of skills.");
+      if (p === "/analysis/gap") return gap(b.career, have);
+      if (p === "/analysis/recommend") { const g = gap(b.career, have); return { career: g.career, recommendations: recommend(b.career, have, g), formula: D.formula, data_label: D.data_label }; }
+      if (p === "/analysis/roadmap") { const g = gap(b.career, have); return { career: g.career.name, steps: roadmap(b.career, recommend(b.career, have, g)), data_label: D.data_label }; }
+      if (p === "/analysis/what-if") {
+        const have2 = resumeSkills(b.resume_id, uid).skills;
+        const extra = (b.learn || []).filter((s, i, a) => D.skills[s] && a.indexOf(s) === i);
+        const after = have2.concat(extra.filter((s) => have2.indexOf(s) === -1));
+        const c = career(b.career), req = c.skills.map((s) => s.skill);
+        return { career: c.name, learn: extra, match_before: matchPercent(req, have2), match_after: matchPercent(req, after),
+          jobs_before: D.jobs.filter((j) => matchPercent(j.skills, have2) >= 50).length,
+          jobs_after: D.jobs.filter((j) => matchPercent(j.skills, after) >= 50).length };
+      }
+    }
+
+    if (method === "POST" && p === "/history") {
+      const result = full(uid, b.resume_id, b.career);
+      result.saved_at = now();
+      const a = { id: D_.next.analysis++, user_id: uid, career_key: b.career, match_percent: result.gap.match_percent,
+        note: String(b.note || "").trim().slice(0, 300) || null, created_at: result.saved_at, result: result };
+      D_.analyses.push(a);
+      persist();
+      return { id: a.id, created_at: a.created_at, career: result.career.name, match_percent: a.match_percent, note: a.note };
+    }
+    if (method === "GET" && p === "/history") {
+      const list = D_.analyses.filter((a) => a.user_id === uid).sort((a, b) => b.id - a.id).map((a) => ({
+        id: a.id, created_at: a.created_at, career_key: a.career_key, career_name: D.careers[a.career_key].name,
+        match_percent: a.match_percent, note: a.note, top_skills: a.result.recommendations.slice(0, 3).map((r) => r.skill) }));
+      return { count: list.length, history: list };
+    }
+    if ((m = /^\/history\/(\d+)$/.exec(p))) {
+      const idx = D_.analyses.findIndex((a) => a.id === parseInt(m[1], 10) && a.user_id === uid);
+      if (idx === -1) throw new Err("Saved analysis not found.", 404);
+      if (method === "GET") { const a = D_.analyses[idx]; return { id: a.id, note: a.note, created_at: a.created_at, result: a.result }; }
+      if (method === "DELETE") { const id = D_.analyses[idx].id; D_.analyses.splice(idx, 1); persist(); return { deleted: id }; }
+    }
+
+    if ((m = /^\/profile\/(\d+)$/.exec(p))) {
+      if (parseInt(m[1], 10) !== uid) throw new Err("Profile not found.", 404);     // only your own profile
+      const view = { id: me.id, name: me.name, email: me.email, career_goal: me.career_goal || "", created_at: me.created_at };
+      if (method === "GET") return view;
+      if (method === "PUT") {
+        const name = String(b.name || "").split(/\s+/).filter(Boolean).join(" "), goal = String(b.career_goal || "").trim();
+        if (name.length < 2 || name.length > 80) throw new Err("Name must be between 2 and 80 characters.");
+        if (goal) career(goal);
+        me.name = name; me.career_goal = goal;
+        persist();
+        return { id: me.id, name: me.name, email: me.email, career_goal: me.career_goal, created_at: me.created_at };
+      }
+    }
+    throw new Err("No such endpoint: " + p, 404);
+  }
+
+  /* =====================================================================
+     DEMO-MODE ACCOUNTS (sign up, log in, log out, reset password)
+     DEMONSTRATION ONLY: everything lives in this browser's localStorage, so it is NOT
+     real server security. Passwords are still never stored as text: they are hashed
+     with PBKDF2-SHA256 (210,000 rounds, random salt) using the browser's Web Crypto.
+     The real, secure version is the Python backend (backend/app/auth.py).
+     ===================================================================== */
+  const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+  const ITERATIONS = 210000, MAX_FAILS = 5, LOCK_MS = 10 * 60 * 1000;
+  const fails = {};                                   // {key: [timestamps]} (memory only)
+  const hex = (u8) => Array.from(u8).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const unhex = (s) => new Uint8Array((s.match(/../g) || []).map((x) => parseInt(x, 16)));
+  const b64url = (u8) => btoa(String.fromCharCode.apply(null, u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+  async function pbkdf2(password, salt, iterations) {
+    if (!window.crypto || !crypto.subtle) throw new Err("Secure password hashing is not available in this browser. Open the page from http://localhost or the Python backend.", 400);
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iterations }, key, 256));
+  }
+  async function hashPassword(password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    return "pbkdf2_sha256$" + ITERATIONS + "$" + hex(salt) + "$" + hex(await pbkdf2(password, salt, ITERATIONS));
+  }
+  async function verifyPassword(password, stored) {
+    const parts = String(stored || "").split("$");
+    if (parts.length !== 4 || parts[0] !== "pbkdf2_sha256") return false;
+    const got = hex(await pbkdf2(password, unhex(parts[2]), parseInt(parts[1], 10)));
+    let diff = got.length ^ parts[3].length;                       // compare without stopping early
+    for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ (parts[3].charCodeAt(i) || 0);
+    return diff === 0;
+  }
+
+  function cleanEmail(e) {
+    e = String(e || "").trim().toLowerCase();
+    if (!EMAIL_RE.test(e) || e.length > 120) throw new Err("Please enter a valid email address, for example name@example.com.");
+    return e;
+  }
+  function checkPassword(p) {
+    p = String(p || "");
+    if (p.length < 8) throw new Err("Password must be at least 8 characters long.");
+    if (p.length > 128) throw new Err("Password must be 128 characters or fewer.");
+    if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) throw new Err("Password must contain at least one letter and one number.");
+    return p;
+  }
+  function cleanName(n) {
+    n = String(n || "").split(/\s+/).filter(Boolean).join(" ");
+    if (n.length < 2) throw new Err("Please enter your full name (at least 2 characters).");
+    if (n.length > 80) throw new Err("Name must be 80 characters or fewer.");
+    return n;
+  }
+  function checkLocked(key) {
+    fails[key] = (fails[key] || []).filter((t) => t > Date.now() - LOCK_MS);
+    if (fails[key].length >= MAX_FAILS) throw new Err("Too many failed attempts. Please try again in about " + Math.ceil((fails[key][0] + LOCK_MS - Date.now()) / 60000) + " minute(s).", 429);
+  }
+  const recordFail = (key) => { (fails[key] = fails[key] || []).push(Date.now()); };
+
+  function newSession(uid, remember) {
+    const D_ = db();
+    const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    const exp = Date.now() + (remember ? 30 * 24 : 12) * 3600 * 1000;
+    D_.sessions = D_.sessions.filter((s) => s.exp > Date.now());
+    D_.sessions.push({ token: token, uid: uid, exp: exp });
+    persist();
+    return { token: token, expires_at: new Date(exp).toISOString() };
+  }
+  const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email });
+
+  async function authCall(path, method, body, token) {
+    const D_ = db(), b = body || {};
+    if (method === "POST" && path === "/auth/signup") {
+      const name = cleanName(b.name), email = cleanEmail(b.email), pw = checkPassword(b.password);
+      if (D_.users.some((u) => u.email_lower === email)) throw new Err("An account with this email already exists. Please log in instead.", 409);
+      const u = { id: D_.next.user++, name: name, email: email, email_lower: email, pw: await hashPassword(pw), career_goal: "", created_at: now() };
+      D_.users.push(u);
+      persist();
+      return Object.assign(newSession(u.id, false), { user: publicUser(u) });
+    }
+    if (method === "POST" && path === "/auth/login") {
+      const email = String(b.email || "").trim().toLowerCase();
+      if (!email || !b.password) throw new Err("Please enter your email and password.");
+      checkLocked(email);
+      const u = D_.users.find((x) => x.email_lower === email && x.pw);
+      const ok = u ? await verifyPassword(b.password, u.pw) : (await hashPassword(b.password), false);
+      if (!ok) { recordFail(email); throw new Err("Incorrect email or password.", 401); }
+      delete fails[email];
+      return Object.assign(newSession(u.id, !!b.remember), { user: publicUser(u) });
+    }
+    if (method === "POST" && path === "/auth/logout") {
+      D_.sessions = D_.sessions.filter((s) => s.token !== token);
+      persist();
+      return { logged_out: true };
+    }
+    if (method === "GET" && path === "/auth/me") return { user: publicUser(requireUser(token)) };
+    if (method === "POST" && path === "/auth/forgot") {
+      const email = String(b.email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) throw new Err("Please enter a valid email address.");
+      checkLocked("forgot:" + email); recordFail("forgot:" + email);
+      const u = D_.users.find((x) => x.email_lower === email);
+      const out = { message: "Demo mode: there is no email service, so the reset code is shown right here on screen." };
+      if (u) {
+        const code = hex(crypto.getRandomValues(new Uint8Array(5))).toUpperCase();
+        D_.resets = D_.resets.filter((r) => r.uid !== u.id).concat([{ uid: u.id, code: code, exp: Date.now() + 15 * 60 * 1000 }]);
+        persist();
+        out.demo_code = code;
+      }
+      return out;
+    }
+    if (method === "POST" && path === "/auth/reset") {
+      const email = String(b.email || "").trim().toLowerCase(), code = String(b.code || "").trim().toUpperCase();
+      const pw = checkPassword(b.new_password);
+      checkLocked("reset:" + email);
+      const u = D_.users.find((x) => x.email_lower === email);
+      const r = u ? D_.resets.find((x) => x.uid === u.id && x.code === code && x.exp > Date.now()) : null;
+      if (!r) { recordFail("reset:" + email); throw new Err("That reset code is not valid or has expired. Please request a new one."); }
+      u.pw = await hashPassword(pw);
+      D_.resets = D_.resets.filter((x) => x !== r);
+      D_.sessions = D_.sessions.filter((s) => s.uid !== u.id);
+      persist();
+      return { message: "Password changed. You can now log in with your new password." };
+    }
+    throw new Err("No such endpoint: " + path, 404);
+  }
+
+  return {
+    // Data requests (synchronous). `token` is the logged-in session token.
+    handle: function (path, method, body, token) { return JSON.parse(JSON.stringify(handle(path, method, body, token))); },
+    // Account requests (asynchronous because password hashing takes a moment).
+    authCall: async function (path, method, body, token) { return JSON.parse(JSON.stringify(await authCall(path, method, body, token))); }
+  };
+})();
+
+</script>
+  <script>
+/* ===== SkillPilot script (vanilla JavaScript) =====
+   The website asks the FastAPI backend for skills, careers, jobs, gaps,
+   recommendations and the roadmap. This file only draws the results.
+   Sections: 1 Settings · 2 Local data · 3 Helpers · 4 Talking to the backend ·
+   5 Theme and navigation · 6 Resume upload · 7 Analysis · 8 Screens · 9 Roadmap ·
+   10 History and profile · 11 Buttons and start-up · 12 Login, sign up, logout */
+
+/* ---------- 1. Settings ---------- */
+
+// Normally the page is served by the backend itself (any port), so we use relative URLs.
+// If the backend is not reachable (or the page was opened by double-clicking index.html),
+// the website switches to "demo mode": the same analysis runs inside the browser
+// using local_engine.js. Demo data is saved in this browser only.
+const API_BASE = location.port === "5500" ? "http://127.0.0.1:8000" : "";
+let localMode = location.protocol === "file:";
+
+const STORE_PREFIX = "skillpilot-demo";    // saved progress is kept separately for every user
+const TOKEN_KEY = "skillpilot-token";      // the login token (the password is never stored)
+const FLASH_KEY = "skillpilot-flash";      // one message to show after a page reload (for example "Logged out")
+const THEME_KEY = "skillpilot-theme";
+const MAX_FILE = 5 * 1024 * 1024;        // roadmap proof files: 5 MB
+const MAX_RESUME_FILE = 1024 * 1024;     // resume .txt file: 1 MB
+const MIN_RESUME_CHARS = 50;
+
+/* ---------- 2. Local data (text only: the sample resume and interview questions) ---------- */
+
+const SAMPLE_RESUME = `Alex Johnson
+alex.johnson@example.com | +91 98765 43210
+github.com/alexjohnson | linkedin.com/in/alexjohnson
+
+Summary
+Computer science student who enjoys working with data and wants to become an AI Engineer.
+
+Education
+BCA, Sample University, 2022 to 2025
+
+Skills
+Python, NumPy, Pandas, SQL, Git, Excel
+
+Projects
+Student Marks Analyzer: Python and Pandas script that cleans exam data and reports class averages.
+Library Database: SQL database design for a college library, with queries for overdue books.
+Portfolio on GitHub: All projects are published with notes and version history in Git.`;
+
+// One interview question and hint per skill
+const interviewQ = {
+  "Python": ["What is the difference between a list and a tuple in Python?", "Think about mutability and when each one fits."],
+  "NumPy": ["Why is a NumPy array faster than a Python list for math?", "Think about fixed data types and vectorized operations."],
+  "Pandas": ["How would you find and fill missing values in a DataFrame?", "Look at isna(), fillna(), and dropna()."],
+  "SQL": ["What is the difference between INNER JOIN and LEFT JOIN?", "Think about which rows are kept when there is no match."],
+  "Git": ["What is the difference between git merge and git rebase?", "One keeps history as it happened, the other rewrites it into a line."],
+  "Statistics": ["When is the median a better summary than the mean?", "Think about outliers."],
+  "Machine Learning": ["What is overfitting and how can you reduce it?", "The model memorizes training data. Consider more data, simpler models, and validation."],
+  "Deep Learning": ["What does an activation function do in a neural network?", "It adds non-linearity so the network can learn complex patterns."],
+  "Model Deployment": ["How would you make a trained model available to other people?", "Think about saving the model and wrapping it in an API."],
+  "scikit-learn": ["Why do we split data into training and test sets?", "To check how the model performs on data it has not seen."],
+  "Data Visualization": ["How do you choose between a bar chart and a line chart?", "Compare categories versus change over time."],
+  "Excel": ["What does VLOOKUP do, and what is one limitation?", "It looks up a value in the first column of a range."],
+  "HTML": ["Why use semantic elements like section instead of div?", "Meaning for accessibility and search engines."],
+  "CSS": ["What is the difference between Flexbox and Grid?", "One-dimensional versus two-dimensional layout."],
+  "JavaScript": ["What is the difference between let, const, and var?", "Think about scope and reassignment."],
+  "Responsive Design": ["How do media queries make a site responsive?", "They apply styles based on screen width."],
+  "React": ["What is state in a React component?", "Data that changes over time and triggers a new render."],
+  "REST APIs": ["What do GET and POST requests do?", "Reading data versus sending new data."],
+  "Testing": ["What is a unit test and why write one?", "It checks one small piece of code and catches bugs early."]
+};
+
+/* ---------- App state (everything the screens draw from) ---------- */
+
+const state = {
+  text: "",          // resume text
+  filename: "",      // name of the uploaded .txt file (if any)
+  resumeId: null,    // id of the resume saved by the backend
+  user: null,        // the logged-in account: { id, name, email }
+  analysis: null,    // the latest result of POST /api/analysis/full
+  jobs: [],          // sample jobs with your match %
+  demand: null,      // how often each skill appears in the sample jobs
+  careers: [],       // careers from GET /api/careers
+  subs: {},          // roadmap submissions: { stepId: { name, size, note, date } }
+  practised: {}      // interview questions marked as practised: { skill: true }
+};
+
+/* ---------- 3. Helpers ---------- */
+
+const $ = (id) => document.getElementById(id);
+const isReady = () => !!state.analysis;     // pages unlock when an analysis exists
+
+// Escape text before putting it into HTML (names, notes and file names come from the user)
+function esc(t) {
+  return String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Turn a list of names into <li> chips
+function chips(list, cls) {
+  return list.map((s) => `<li class="${cls || ""}">${esc(s)}</li>`).join("");
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// A pop-up message (success, error or info)
+function toast(message, type) {
+  const box = $("toasts");
+  while (box.children.length >= 4) box.firstChild.remove();
+  const el = document.createElement("div");
+  el.className = "toast " + (type || "info");
+  el.innerHTML = `<span>${esc(message)}</span><button type="button" aria-label="Dismiss message">×</button>`;
+  el.querySelector("button").addEventListener("click", () => el.remove());
+  box.appendChild(el);
+  setTimeout(() => el.remove(), type === "error" ? 8000 : 4500);
+}
+
+// Message under the Scan button. kind: "ok", "err" or "info"
+function setScanMsg(text, kind) {
+  const el = $("scanMsg");
+  el.textContent = text;
+  el.className = "inline-msg " + (kind || "info");
+}
+
+// Progress bar on the upload page
+function showProgress(pct, label, busy) {
+  $("progressWrap").hidden = false;
+  const bar = document.querySelector("#progressWrap .progress");
+  bar.setAttribute("aria-valuenow", String(pct));
+  bar.classList.toggle("busy", !!busy);
+  $("progressBar").style.width = pct + "%";
+  $("progressLabel").textContent = label;
+}
+const hideProgress = () => { $("progressWrap").hidden = true; };
+
+// Saved progress is kept per user, so two people sharing a browser never see each other's data
+const storeKey = () => STORE_PREFIX + ":" + (localMode ? "local" : "api") + ":" + (state.user ? state.user.id : "anon");
+
+// Save progress in the browser (ignored if the browser blocks storage)
+function save() {
+  if (!state.user) return;
+  try {
+    localStorage.setItem(storeKey(), JSON.stringify({
+      text: state.text, filename: state.filename, resumeId: state.resumeId,
+      target: $("careerSelect").value, subs: state.subs, practised: state.practised
+    }));
+  } catch (e) { /* storage not available, the demo still works */ }
+}
+
+function readSaved() {
+  try { return JSON.parse(localStorage.getItem(storeKey())); } catch (e) { return null; }
+}
+
+/* ---------- 4. Talking to the backend ---------- */
+
+class ApiError extends Error {
+  constructor(message, status) { super(message); this.status = status; }
+}
+
+// Turn the backend's error JSON into one readable sentence
+function errorText(data, status) {
+  if (data && typeof data.detail === "string") return data.detail;
+  if (data && Array.isArray(data.detail) && data.detail.length) {
+    const first = data.detail[0];
+    const field = Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : "input";
+    return `Please check "${field}": ${first.msg}.`;
+  }
+  return `Something went wrong (error ${status}). Please try again.`;
+}
+
+// Show whether the backend is reachable (sidebar light and red banner)
+// state: true = backend connected, false = not running, "local" = built-in demo mode
+function setBackend(state) {
+  const el = $("backendStatus");
+  el.dataset.state = state === "local" ? "local" : state ? "ok" : "down";
+  el.querySelector("span").textContent = state === "local" ? "Demo mode (works offline)" : state ? "Backend connected" : "Backend not running";
+  $("offlineBanner").hidden = state !== false;
+}
+
+/* The login token. It is a random string the backend gave us after a successful login.
+   "Remember me" keeps it in localStorage (30 days); otherwise it lives in sessionStorage
+   and disappears when the tab is closed. The password itself is never stored anywhere. */
+const auth = { token: null };
+const tokenKey = () => TOKEN_KEY + ":" + (localMode ? "local" : "api");
+
+function loadToken() {
+  try { auth.token = sessionStorage.getItem(tokenKey()) || localStorage.getItem(tokenKey()); } catch (e) { auth.token = null; }
+  return auth.token;
+}
+function storeToken(token, remember) {
+  auth.token = token;
+  try {
+    sessionStorage.removeItem(tokenKey());
+    localStorage.removeItem(tokenKey());
+    (remember ? localStorage : sessionStorage).setItem(tokenKey(), token);
+  } catch (e) { /* storage blocked: the login lasts until the page is reloaded */ }
+}
+function clearToken() {
+  auth.token = null;
+  try { sessionStorage.removeItem(tokenKey()); localStorage.removeItem(tokenKey()); } catch (e) { /* ignore */ }
+}
+function setFlash(message, type) {
+  try { sessionStorage.setItem(FLASH_KEY, JSON.stringify({ message: message, type: type })); } catch (e) { /* ignore */ }
+}
+function takeFlash() {
+  try {
+    const f = JSON.parse(sessionStorage.getItem(FLASH_KEY));
+    sessionStorage.removeItem(FLASH_KEY);
+    return f;
+  } catch (e) { return null; }
+}
+
+// These account requests work without being logged in
+const AUTH_PUBLIC = /^\/auth\/(signup|login|forgot|reset)$/;
+
+// If the server says "401" while the app is open, the session has ended: go back to the login page
+let expiring = false;
+function sessionExpired() {
+  if (expiring || !state.user) return;
+  expiring = true;
+  clearToken();
+  setFlash("Your session has expired. Please log in again.", "error");
+  location.reload();
+}
+const endsSession = (path, status) => status === 401 && !AUTH_PUBLIC.test(path) && path !== "/auth/me" && path !== "/auth/logout";
+
+// One function for every data request. Returns the JSON or throws an ApiError.
+async function api(path, options) {
+  const opts = options || {};
+  const headers = { "Content-Type": "application/json" };
+  if (auth.token) headers["Authorization"] = "Bearer " + auth.token;
+  if (!localMode) {
+    let res;
+    try {
+      res = await fetch(API_BASE + "/api" + path, {
+        method: opts.method || "GET",
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+    } catch (e) {
+      if (typeof LocalEngine === "undefined") {
+        setBackend(false);
+        throw new ApiError("Cannot reach the SkillPilot backend. Start it with: uvicorn app.main:app --reload", 0);
+      }
+      enterDemoMode();                       // no backend: use the built-in engine instead
+    }
+    if (!localMode) {
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* no JSON body */ }
+      if (data !== null) setBackend(true);   // only SkillPilot answers with JSON
+      if (endsSession(path, res.status)) sessionExpired();
+      if (!res.ok) throw new ApiError(errorText(data, res.status), res.status);
+      return data;
+    }
+  }
+  // Demo mode: the same requests are answered inside the browser (see local_engine.js)
+  setBackend("local");
+  try {
+    const method = opts.method || "GET";
+    if (path.indexOf("/auth/") === 0) return await LocalEngine.authCall(path, method, opts.body || null, auth.token);
+    return LocalEngine.handle(path, method, opts.body || null, auth.token);
+  } catch (e) {
+    if (endsSession(path, e.status)) sessionExpired();
+    throw new ApiError(e.message, e.status || 400);
+  }
+}
+
+let demoAnnounced = false;
+function enterDemoMode() {
+  localMode = true;
+  setBackend("local");
+  if (!demoAnnounced) {
+    demoAnnounced = true;
+    toast("Demo mode: no backend found, so everything runs inside your browser. Accounts here are for demonstration only.", "info");
+  }
+}
+
+/* ---------- 5. Theme and navigation ---------- */
+
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("themeBtn").textContent = dark ? "Light mode" : "Dark mode";
+  $("themeBtn").setAttribute("aria-pressed", String(dark));
+  try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* ignore */ }
+}
+$("themeBtn").addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
+
+const sidebar = $("sidebar");
+const menuBtn = $("menuBtn");
+
+function setMenu(open) {
+  sidebar.classList.toggle("open", open);
+  document.body.classList.toggle("menu-open", open);      // moves the button beside the menu (see style.css)
+  menuBtn.textContent = open ? "✕" : "☰";
+  menuBtn.setAttribute("aria-expanded", String(open));
+  menuBtn.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+}
+const closeMenu = () => setMenu(false);
+
+// Show one page and highlight its nav item. Locked until a resume is scanned.
+function showPage(id, moveFocus) {
+  if (!isReady() && id !== "start") {
+    id = "start";
+    setScanMsg("Add your resume and scan it first. The other pages unlock after the scan.", "info");
+  }
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === id));
+  document.querySelectorAll(".nav-item").forEach((n) => {
+    const on = n.dataset.target === id;
+    n.classList.toggle("active", on);
+    if (on) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
+  });
+  closeMenu();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (moveFocus !== false) {                 // move keyboard focus to the new page heading
+    const h = document.querySelector("#" + id + " h1");
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+  }
+}
+
+document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => showPage(btn.dataset.target)));
+document.querySelectorAll("[data-go]").forEach((btn) => btn.addEventListener("click", () => showPage(btn.dataset.go)));
+menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+// Mark every page except "Upload Resume" as locked until the scan is done
+function updateLocks() {
+  document.querySelectorAll(".nav-item").forEach((n) => {
+    const locked = !isReady() && n.dataset.target !== "start";
+    n.classList.toggle("locked", locked);
+    n.setAttribute("aria-disabled", String(locked));
+  });
+}
+
+/* ---------- 6. Resume upload and scan ---------- */
+
+function updateCharCount() {
+  const n = $("resumeText").value.trim().length;
+  $("charCount").textContent = n >= MIN_RESUME_CHARS
+    ? `${n} characters. Ready to scan.`
+    : `${n} characters. At least ${MIN_RESUME_CHARS} are needed.`;
+}
+$("resumeText").addEventListener("input", () => { state.filename = ""; updateCharCount(); });
+
+// Check a file before reading it. Returns an error message or "".
+function validateResumeFile(file) {
+  if (!/\.txt$/i.test(file.name) && file.type !== "text/plain") {
+    return "Only .txt files can be uploaded. For a PDF or Word file, copy the text and paste it into the box.";
+  }
+  if (file.size === 0) return "That file is empty. Choose another file.";
+  if (file.size > MAX_RESUME_FILE) return "That file is larger than 1 MB. A text resume should be much smaller.";
+  return "";
+}
+
+// Read a .txt file into the text box, with a real progress bar
+function readResumeFile(file) {
+  const problem = validateResumeFile(file);
+  if (problem) {
+    $("fileInfo").textContent = "";
+    $("resumeFile").value = "";
+    setScanMsg(problem, "err");
+    toast(problem, "error");
+    return;
+  }
+  const reader = new FileReader();
+  showProgress(0, `Reading ${file.name}…`);
+  reader.onprogress = (e) => {
+    if (e.lengthComputable) showProgress(Math.round((e.loaded / e.total) * 100), `Reading ${file.name}…`);
+  };
+  reader.onload = () => {
+    const text = String(reader.result);
+    if (text.indexOf("\u0000") !== -1) {      // binary files contain null characters
+      setScanMsg("That file does not look like plain text. Please choose a .txt file.", "err");
+      toast("That file does not look like plain text.", "error");
+      hideProgress();
+      return;
+    }
+    $("resumeText").value = text;
+    state.filename = file.name;
+    updateCharCount();
+    showProgress(100, "File loaded");
+    setTimeout(hideProgress, 800);
+    $("fileInfo").textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB) loaded. Click Scan Resume to continue.`;
+    setScanMsg("", "info");
+    toast("File loaded. Click Scan Resume to continue.", "success");
+  };
+  reader.onerror = () => {
+    hideProgress();
+    setScanMsg("The file could not be read. Please try again.", "err");
+    toast("The file could not be read.", "error");
+  };
+  reader.readAsText(file);
+}
+
+$("resumeFile").addEventListener("change", (e) => { if (e.target.files[0]) readResumeFile(e.target.files[0]); });
+
+// Drag and drop onto the dashed box
+const dz = $("dropzone");
+["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
+dz.addEventListener("drop", (e) => { if (e.dataTransfer.files[0]) readResumeFile(e.dataTransfer.files[0]); });
+
+// Send the resume to the backend, then load the analysis and the jobs
+async function scanResume(text, go) {
+  text = text.trim();
+  if (text.length < MIN_RESUME_CHARS) {
+    const msg = `Your resume text is too short. Add at least ${MIN_RESUME_CHARS} characters.`;
+    setScanMsg(msg, "err");
+    toast(msg, "error");
+    return false;
+  }
+  $("scanBtn").disabled = true;
+  $("sampleBtn").disabled = true;
+  setScanMsg("", "info");
+  showProgress(15, "Sending your resume to the backend…", true);
+  try {
+    const data = await api("/resume/analyze", {
+      method: "POST",
+      body: { text: text, filename: state.filename || null }
+    });
+    state.text = text;
+    state.resumeId = data.resume_id;
+    showProgress(55, `Found ${plural(data.skill_count, "skill")}. Building your analysis…`, true);
+    await runAnalysis();
+    showProgress(85, "Loading sample job matches…", true);
+    await loadJobs();
+    showProgress(100, "Done");
+    const skills = state.analysis.resume.skills;
+    setScanMsg(`Found ${plural(skills.length, "skill")}: ${skills.join(", ")}. Scan again any time to replace your resume.`, "ok");
+    toast("Resume scanned. Your analysis is ready.", "success");
+    loadHistory();
+    if (go) showPage("analyzer");
+    return true;
+  } catch (e) {
+    setScanMsg(e.message, "err");
+    toast(e.message, "error");
+    return false;
+  } finally {
+    $("scanBtn").disabled = false;
+    $("sampleBtn").disabled = false;
+    setTimeout(hideProgress, 700);
+  }
+}
+
+$("scanBtn").addEventListener("click", () => scanResume($("resumeText").value, true));
+$("sampleBtn").addEventListener("click", () => {
+  $("resumeText").value = SAMPLE_RESUME;
+  state.filename = "sample-resume.txt";
+  updateCharCount();
+  scanResume(SAMPLE_RESUME, true);
+});
+$("clearBtn").addEventListener("click", () => {
+  $("resumeText").value = "";
+  $("resumeFile").value = "";
+  $("fileInfo").textContent = "";
+  state.filename = "";
+  updateCharCount();
+  setScanMsg("", "info");
+  $("resumeText").focus();
+});
+
+/* ---------- 7. Analysis (the backend does the work) ---------- */
+
+let analysisSeq = 0;   // used to ignore old answers if the career is changed quickly
+
+// Ask the backend for the full analysis of this resume and the selected career
+async function runAnalysis() {
+  const seq = ++analysisSeq;
+  const data = await api("/analysis/full", {
+    method: "POST",
+    body: { career: $("careerSelect").value, resume_id: state.resumeId }
+  });
+  if (seq !== analysisSeq) return;
+  state.analysis = data;
+  refresh();
+  save();
+}
+
+// Used by the career dropdown, the "Analyze" button and the career shortcuts
+async function changeCareer(showToast) {
+  try {
+    await runAnalysis();
+    if (showToast) toast("Analysis updated for " + state.analysis.career.name + ".", "success");
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+async function loadJobs() {
+  const [jobs, demand] = await Promise.all([
+    api(`/jobs?resume_id=${state.resumeId}`),
+    api(`/jobs/demand?resume_id=${state.resumeId}&limit=8`)
+  ]);
+  state.jobs = jobs.jobs;
+  state.demand = demand;
+  $("jobsNotice").textContent = jobs.data_label;
+  renderJobs();
+  renderDemand();
+}
+
+async function loadCareers() {
+  try {
+    state.careers = await api("/careers");
+    const options = state.careers.map((c) => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join("");
+    const current = $("careerSelect").value;
+    $("careerSelect").innerHTML = options;
+    $("pfGoal").innerHTML = options;
+    if (state.careers.some((c) => c.key === current)) $("careerSelect").value = current;
+  } catch (e) { /* the offline banner is already shown */ }
+}
+
+$("analyzeBtn").addEventListener("click", () => changeCareer(true));
+$("careerSelect").addEventListener("change", () => { $("pfGoal").value = $("careerSelect").value; changeCareer(false); });
+
+/* ---------- 8. Screens ---------- */
+
+// Simple resume health checks (basic text checks, not real recruiter software)
+function healthCheck(raw) {
+  const words = raw.trim().split(/\s+/).length;
+  const checks = [
+    { label: "Email address", ok: /[\w.+-]+@[\w-]+\.[\w.]+/.test(raw), tip: "Add an email address so recruiters can contact you." },
+    { label: "Phone number", ok: /\+?\d[\d\s-]{8,}\d/.test(raw), tip: "Add a phone number." },
+    { label: "GitHub or LinkedIn link", ok: /github\.com|linkedin\.com/i.test(raw), tip: "Link your GitHub or LinkedIn profile." },
+    { label: "Projects section", ok: /project/i.test(raw), tip: "List 2 or 3 projects that use your skills." },
+    { label: "Education section", ok: /education|degree|university|college|b\.?tech|bca|bsc/i.test(raw), tip: "Add your degree and college." },
+    { label: "Experience or internship", ok: /experience|internship|intern\b/i.test(raw), tip: "Add any internship, job, or volunteer work." },
+    { label: "Enough detail (150+ words)", ok: words >= 150, tip: "Describe what you built and what you used." }
+  ];
+  return { checks, score: Math.round((checks.filter((c) => c.ok).length / checks.length) * 100) };
+}
+
+function renderHealth() {
+  const h = healthCheck(state.text);
+  $("healthCard").innerHTML = `
+    <h2>Resume health</h2>
+    <div class="health-top">
+      <span class="health-score">${h.score}%</span>
+      <div class="bar big" role="progressbar" aria-valuenow="${h.score}" aria-valuemin="0" aria-valuemax="100" aria-label="Resume health score"><span style="width:${h.score}%"></span></div>
+    </div>
+    <ul class="health-list">
+      ${h.checks.map((c) => `<li class="${c.ok ? "ok" : "bad"}">${c.label}${c.ok ? "" : `<span class="tip">${c.tip}</span>`}</li>`).join("")}
+    </ul>
+    <p class="disclaimer">These are simple text checks for the demo.</p>`;
+}
+
+// Radar chart (inline SVG): dashed ring = what the career needs, orange shape = you
+function radar(items) {
+  const n = items.length, cx = 200, cy = 150, R = 95;
+  const pt = (i, r) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  const level = (it) => (it.status === "matched" ? 1 : it.status === "partial" ? 0.55 : 0.12);
+  const poly = (f) => items.map((it, i) => pt(i, R * f(it)).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const rings = [0.33, 0.66].map((f) => `<polygon class="r-grid" points="${poly(() => f)}"/>`).join("");
+  const spokes = items.map((it, i) => { const p = pt(i, R); return `<line class="r-grid" x1="${cx}" y1="${cy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}"/>`; }).join("");
+  const labels = items.map((it, i) => {
+    const p = pt(i, R + 14);
+    const anchor = p[0] < cx - 5 ? "end" : p[0] > cx + 5 ? "start" : "middle";
+    return `<text class="r-text" x="${p[0].toFixed(1)}" y="${(p[1] + 3).toFixed(1)}" text-anchor="${anchor}">${esc(it.skill)}</text>`;
+  }).join("");
+  const have = items.filter((it) => it.status === "matched").map((it) => it.skill).join(", ") || "none";
+  return `<div class="radar-wrap">
+    <svg viewBox="0 0 400 300" role="img" aria-label="Radar chart. Skills you have: ${esc(have)}.">
+      ${rings}${spokes}
+      <polygon class="r-req" points="${poly(() => 1)}"/>
+      <polygon class="r-you" points="${poly(level)}"/>
+      ${labels}
+    </svg>
+    <div class="legend"><span><i style="background:var(--accent-2)"></i>You</span><span><i style="border:1px dashed var(--muted)"></i>Career needs</span></div>
+  </div>`;
+}
+
+const TIER_LABEL = { high: "High priority", medium: "Medium priority", lower: "Lower priority" };
+
+// One ranked recommendation with its score and the reason it ranks here
+function recItem(r) {
+  const partLabels = { demand: "Demand", relevance: "Relevance", ease: "Ease of learning", match_gain: "Job-match gain" };
+  const parts = Object.keys(partLabels).map((k) => {
+    const pct = Math.round(r.parts[k] * 100);
+    return `<div class="part">${partLabels[k]}: ${pct}%<div class="bar" aria-hidden="true"><span style="width:${pct}%"></span></div></div>`;
+  }).join("");
+  return `
+    <li class="rec-item">
+      <span class="rank" aria-label="Rank ${r.rank}">${r.rank}</span>
+      <div>
+        <h4>${esc(r.skill)} <span class="tag ${r.tier}">${TIER_LABEL[r.tier]}</span></h4>
+        <div class="rec-score">
+          <div class="bar big" role="img" aria-label="Priority estimate ${r.priority_score} out of 100"><span style="width:${r.priority_score}%"></span></div>
+          <strong>${r.priority_score}/100</strong>
+        </div>
+        <p class="reason"><strong>What it is:</strong> ${esc(r.why)}</p>
+        <p class="reason"><strong>Why it ranks here:</strong> ${esc(r.reason)}</p>
+        <div class="parts">${parts}</div>
+      </div>
+    </li>`;
+}
+
+// "How is the score calculated?" box, text comes from the backend
+function formulaBox(f) {
+  return `
+    <details class="formula">
+      <summary>How is this score calculated?</summary>
+      <p class="eq">${esc(f.equation)}</p>
+      <ul>${f.parts.map((p) => `<li><strong>${esc(p.label)}:</strong> ${esc(p.text)}</li>`).join("")}</ul>
+      <p class="meta">${esc(f.tiers)}</p>
+      <p class="meta"><strong>${esc(f.name)}.</strong> ${esc(f.disclaimer)}</p>
+    </details>`;
+}
+
+// The Skill Gap Analyzer results
+function renderAnalyzer() {
+  const a = state.analysis;
+  const g = a.gap;
+  $("skillsList").innerHTML = chips(a.resume.skills);
+
+  const demandRows = g.demand.map((d) => `
+    <div class="demand-row ${d.status === "partial" ? "partial" : "missing"}">
+      <span>${esc(d.skill)}</span>
+      <div class="bar" role="img" aria-label="${esc(d.skill)} appears in ${d.job_count} of ${d.total_jobs} sample jobs"><span style="width:${d.percent}%"></span></div>
+      <span class="state">${d.job_count} of ${d.total_jobs} jobs</span>
+    </div>`).join("");
+
+  const simBlock = g.missing.length ? `
+    <h3>What if I learn...?</h3>
+    <div class="sim">
+      <p class="meta">Tick skills to see how your match and job matches would change.</p>
+      <div class="sim-chips">${g.missing.map((m) => `<label class="sim-chip"><input type="checkbox" class="sim-box" value="${esc(m.skill)}"> ${esc(m.skill)}</label>`).join("")}</div>
+      <p class="sim-out" id="simOut">Tick a skill to try it.</p>
+    </div>` : "";
+
+  const box = $("results");
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="summary">
+      <div class="ring xl" style="--p:${g.match_percent}" role="img" aria-label="${g.match_percent} percent skill match"><span>${g.match_percent}%</span></div>
+      <div class="summary-body">
+        <h2>Results for ${esc(a.career.name)}</h2>
+        <p class="match">${g.match_percent}% match</p>
+        <div class="bar big" role="progressbar" aria-valuenow="${g.match_percent}" aria-valuemin="0" aria-valuemax="100" aria-label="Skill match"><span style="width:${g.match_percent}%"></span></div>
+        <div class="pills">
+          <span class="pill have"><strong>${g.matched.length}</strong> matched</span>
+          <span class="pill part"><strong>${g.partial.length}</strong> partially matched</span>
+          <span class="pill miss"><strong>${g.missing.length}</strong> missing</span>
+          <span class="pill all">of <strong>${g.total_required}</strong> required skills</span>
+        </div>
+      </div>
+    </div>
+    <div class="split">
+      <div>
+        <h3>Skill comparison</h3>
+        ${radar(g.items)}
+      </div>
+      <div>
+        <h3>Skills you already have</h3>
+        <ul class="chips">${g.matched.length ? chips(g.matched.map((m) => m.skill), "have") : "<li>None yet</li>"}</ul>
+        <h3>Partially matched skills</h3>
+        <ul class="chips">${g.partial.length ? g.partial.map((p) => `<li class="part" title="Counted as half a match because you have ${esc(p.because.join(", "))}">${esc(p.skill)} (you have ${esc(p.because.join(", "))})</li>`).join("") : "<li>None</li>"}</ul>
+        <h3>Missing skills</h3>
+        <ul class="chips">${g.missing.length ? chips(g.missing.map((m) => m.skill), "miss") : "<li class='have'>None. You cover every skill.</li>"}</ul>
+      </div>
+    </div>
+    ${g.demand.length ? `<h3>Job demand for the skills you still need</h3><p class="meta">${esc(g.data_label)}</p>${demandRows}` : ""}
+    <h3>Top recommended skills to learn</h3>
+    ${a.recommendations.length
+      ? `<ol class="rec-list">${a.recommendations.map(recItem).join("")}</ol>`
+      : "<p>You already have all the listed skills for this career.</p>"}
+    ${formulaBox(a.formula)}
+    ${simBlock}
+    <h3>Save this analysis</h3>
+    <label class="label" for="saveNote">Note for this snapshot (optional)</label>
+    <input type="text" id="saveNote" maxlength="300" placeholder="For example: after adding my SQL project">
+    <p class="disclaimer">${esc(a.formula.disclaimer)} The match percentage counts a partial match as half and is based on sample data.</p>
+    <button class="btn" data-save="1">Save analysis</button>
+    <button class="btn ghost" data-report="1">Download report</button>
+    <button class="btn ghost" data-print="1">Print or save as PDF</button>`;
+}
+
+// What-if simulator: the backend works out the new numbers
+$("results").addEventListener("change", async (e) => {
+  if (!e.target.matches(".sim-box")) return;
+  const learn = Array.from(document.querySelectorAll(".sim-box:checked")).map((b) => b.value);
+  const out = $("simOut");
+  if (!learn.length) { out.textContent = "Tick a skill to try it."; return; }
+  try {
+    const w = await api("/analysis/what-if", {
+      method: "POST", body: { career: $("careerSelect").value, resume_id: state.resumeId, learn: learn }
+    });
+    out.textContent = `Match for ${w.career}: ${w.match_before}% to ${w.match_after}%. Sample jobs at 50% or more: ${w.jobs_before} to ${w.jobs_after}.`;
+  } catch (err) {
+    out.textContent = err.message;
+  }
+});
+
+function nextRoadmapStep() {
+  const steps = state.analysis.roadmap;
+  const idx = steps.findIndex((s) => !state.subs[s.id]);
+  return { steps, idx };
+}
+
+// Dashboard numbers, ring, coverage bar and next step
+function updateDashboard() {
+  const a = state.analysis;
+  const g = a.gap;
+  const first = (a.resume.name || "").split(/\s+/)[0];
+  const { steps, idx } = nextRoadmapStep();
+
+  $("h-dash").textContent = first ? `Welcome back, ${first}!` : "Welcome back!";
+  $("statMatch").textContent = g.match_percent + "%";
+  $("statMastered").textContent = a.resume.skills.length;
+  $("statImprove").textContent = g.missing.length + g.partial.length;
+  $("statJobs").textContent = a.jobs_at_50;
+  $("ring").style.setProperty("--p", g.match_percent);
+  $("ringText").textContent = g.match_percent + "%";
+  $("ringTitle").textContent = a.career.name + " match";
+  $("ringNote").textContent = `Your resume fully covers ${g.matched.length} of ${g.total_required} core skills` +
+    (g.partial.length ? ` and partly covers ${g.partial.length}` : "") + `. Match values are estimates based on sample data.`;
+  $("nextText").textContent = idx === -1
+    ? "Your roadmap is complete. Update your resume and scan it again."
+    : `Step ${idx + 1}: ${steps[idx].title}. ${steps[idx].project}`;
+
+  // Coverage bar
+  const pct = (n) => (g.total_required ? (n / g.total_required) * 100 : 0);
+  $("stackBar").innerHTML = `<span class="s-have" style="width:${pct(g.matched.length)}%"></span><span class="s-part" style="width:${pct(g.partial.length)}%"></span><span class="s-miss" style="width:${pct(g.missing.length)}%"></span>`;
+  $("stackBar").setAttribute("aria-label", `${g.matched.length} matched, ${g.partial.length} partial, ${g.missing.length} missing`);
+  $("stackLegend").innerHTML = `<span><i style="background:#22a06b"></i>Matched (${g.matched.length})</span><span><i style="background:var(--accent)"></i>Partial (${g.partial.length})</span><span><i style="background:#ef6b3b"></i>Missing (${g.missing.length})</span>`;
+}
+
+// Best-fit careers, ranked by match
+function renderFit() {
+  $("fitList").innerHTML = state.analysis.career_fit.map((c, i) => `
+    <button class="fit-row ${i === 0 ? "top" : ""}" data-career="${esc(c.key)}" aria-label="Analyze ${esc(c.name)}, ${c.match_percent}% match">
+      <span class="name">${esc(c.name)}</span>
+      <div class="bar"><span style="width:${c.match_percent}%"></span></div>
+      <strong>${c.match_percent}%</strong>
+    </button>`).join("");
+}
+
+// Top 3 recommended skills with their priority estimate
+function renderRecSkills() {
+  const a = state.analysis;
+  const top = a.recommendations.slice(0, 3);
+  $("recSkills").innerHTML = top.length ? top.map((r) => `
+    <article class="card rec-card">
+      <span class="tag ${r.tier}">${TIER_LABEL[r.tier]}</span>
+      <h3>${esc(r.skill)}</h3>
+      <p class="score">${r.priority_score}<small> / 100 priority estimate</small></p>
+      <div class="bar" role="img" aria-label="Priority estimate ${r.priority_score} out of 100"><span style="width:${r.priority_score}%"></span></div>
+      <p>${esc(r.why)}</p>
+      <p class="meta">Estimated time: ${plural(r.est_weeks, "week")} · Asked for in ${r.job_count} of ${r.total_jobs} sample jobs</p>
+      <span class="meta">${state.subs[r.skill] ? "Roadmap step complete" : "Roadmap step not finished yet"}</span>
+    </article>`).join("")
+    : `<article class="card"><h3>All set</h3><p>Your resume covers every skill for ${esc(a.career.name)}.</p></article>`;
+}
+
+// Job cards (from the sample dataset), filtered and sorted by the dropdowns
+function renderJobs() {
+  if (!state.jobs.length) { $("jobGrid").innerHTML = ""; return; }
+  const target = $("careerSelect").value;
+  let list = state.jobs.slice();
+  if ($("jobCareer").value === "target") list = list.filter((j) => j.career_key === target);
+  list.sort((a, b) => $("jobSort").value === "title" ? a.title.localeCompare(b.title) : b.match_percent - a.match_percent || a.title.localeCompare(b.title));
+  $("jobCount").textContent = `Showing ${plural(list.length, "sample job")}.`;
+  $("jobGrid").innerHTML = list.map((j) => {
+    const lacking = j.missing_skills.concat(j.partial_skills);
+    const initials = j.company.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+    const hue = j.company.split("").reduce((a, ch) => a + ch.charCodeAt(0), 0) % 5;
+    const tone = j.match_percent >= 75 ? "m-high" : j.match_percent >= 50 ? "m-mid" : "m-low";
+    return `
+    <article class="card job">
+      <div class="job-top">
+        <span class="co-avatar av${hue}" aria-hidden="true">${esc(initials)}</span>
+        <div><h3>${esc(j.title)}</h3><p class="company">${esc(j.company)}</p></div>
+        <span class="match-badge ${tone}" aria-label="${j.match_percent} percent match">${j.match_percent}%</span>
+      </div>
+      <span class="level">${esc(j.experience_level)} level</span>
+      <div class="bar" role="img" aria-label="${j.match_percent} percent match"><span style="width:${j.match_percent}%"></span></div>
+      <span class="label">Required skills</span>
+      <ul class="chips">${j.skills.map((s) => `<li class="${j.matched_skills.includes(s) ? "have" : j.partial_skills.includes(s) ? "part" : ""}">${esc(s)}</li>`).join("")}</ul>
+      <span class="label">Skills to work on</span>
+      <ul class="chips">${lacking.length ? chips(lacking, "miss") : "<li class='have'>None</li>"}</ul>
+      <button class="btn" data-career="${esc(j.career_key)}">Explore Skills</button>
+    </article>`;
+  }).join("") || `<p class="empty-state">No sample jobs to show.</p>`;
+}
+$("jobSort").addEventListener("change", renderJobs);
+$("jobCareer").addEventListener("change", renderJobs);
+
+// "Skills companies ask for most": counted by the backend with Pandas
+function renderDemand() {
+  const d = state.demand;
+  if (!d) return;
+  $("demandNote").textContent = `Counted across the ${d.total_jobs} sample listings.`;
+  $("demandList").innerHTML = d.skills.map((s) => `
+    <div class="demand-row ${s.have ? "have" : "missing"}">
+      <span>${esc(s.skill)}</span>
+      <div class="bar" role="img" aria-label="${esc(s.skill)} appears in ${s.job_count} of ${d.total_jobs} listings"><span style="width:${s.percent}%"></span></div>
+      <span class="state">${s.have ? "You have" : "Missing"}</span>
+    </div>`).join("");
+}
+
+// Interview prep: skill gaps first, with a "practised" checkbox
+function renderInterview() {
+  const a = state.analysis;
+  $("ivSub").textContent = `Practice questions for ${a.career.name}.`;
+  const rank = { missing: 0, partial: 1, matched: 2 };
+  const items = a.gap.items.slice().sort((x, y) => rank[x.status] - rank[y.status]);
+  const done = items.filter((it) => state.practised[it.skill]).length;
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+  $("ivProgressText").textContent = `${done} of ${items.length} practised`;
+  $("ivBar").style.width = pct + "%";
+  $("ivBarWrap").setAttribute("aria-valuenow", String(pct));
+
+  const label = { missing: "Skill gap", partial: "Partly on your resume", matched: "On your resume" };
+  const cls = { missing: "gap", partial: "medium", matched: "ok" };
+  $("ivList").innerHTML = items.map((it) => {
+    const q = interviewQ[it.skill] || [`Explain ${it.skill} in your own words.`, "Start with what it is and when you would use it."];
+    const isDone = !!state.practised[it.skill];
+    return `
+    <article class="card iv-card ${isDone ? "done" : ""}">
+      <span class="tag ${cls[it.status]}">${label[it.status]}: ${esc(it.skill)}</span>
+      <h3>${esc(q[0])}</h3>
+      <details><summary>Show hint</summary><p>${esc(q[1])}</p></details>
+      <label class="practised"><input type="checkbox" data-practised="${esc(it.skill)}" ${isDone ? "checked" : ""}> I practised this answer</label>
+    </article>`;
+  }).join("");
+}
+$("ivList").addEventListener("change", (e) => {
+  const box = e.target.closest("[data-practised]");
+  if (!box) return;
+  if (box.checked) state.practised[box.dataset.practised] = true; else delete state.practised[box.dataset.practised];
+  save();
+  renderInterview();
+});
+
+// Profile built from the resume
+function renderProfile() {
+  const a = state.analysis;
+  const name = a.resume.name;
+  const n = a.resume.skills.length;
+  $("profName").textContent = name || "Student";
+  $("avatar").textContent = name ? name.split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join("") : "ST";
+  $("profGoal").textContent = a.career.name;
+  $("profLevel").textContent = n <= 5 ? "Beginner" : n <= 9 ? "Intermediate" : "Advanced";
+  $("profileSkills").innerHTML = chips(a.resume.skills);
+  const form = $("profileForm");
+  if (!form.contains(document.activeElement)) {      // do not overwrite what the person is typing
+    $("pfName").value = name;
+    $("pfEmail").value = state.user ? state.user.email : a.resume.email;
+    $("pfGoal").value = a.career.key;
+  }
+}
+
+/* ---------- 9. Roadmap with proof upload ---------- */
+
+function renderRoadmap() {
+  const a = state.analysis;
+  const weeks = a.roadmap;
+  const doneCount = weeks.filter((w) => state.subs[w.id]).length;
+  const pct = Math.round((doneCount / weeks.length) * 100);
+  const totalWeeks = weeks.reduce((sum, w) => sum + w.est_weeks, 0);
+  $("rmSub").textContent = `A ${weeks.length}-step plan for ${a.career.name} (about ${plural(totalWeeks, "week")} in total), built from your highest-priority missing skills.`;
+  $("overallText").textContent = `${doneCount} of ${weeks.length} steps (${pct}%)`;
+  $("overallBar").style.width = pct + "%";
+  $("overallBarWrap").setAttribute("aria-valuenow", String(pct));
+  $("profileBar").style.width = pct + "%";
+  $("profileBarWrap").setAttribute("aria-valuenow", String(pct));
+  $("profileText").textContent = `${pct}% of the roadmap complete`;
+
+  $("roadmapList").innerHTML = weeks.map((w, i) => {
+    const sub = state.subs[w.id];
+    const unlocked = i === 0 || !!state.subs[weeks[i - 1].id];
+    const stateClass = sub ? "done" : unlocked ? "" : "locked";
+    const status = sub ? "Complete" : unlocked ? "In progress" : `Locked: finish Step ${i} first`;
+    let body;
+    if (sub) {
+      body = `<div class="proof full">
+        <p><strong>Submitted:</strong> ${esc(sub.name)} (${Math.max(1, Math.round(sub.size / 1024))} KB) on ${esc(sub.date)}</p>
+        <p><strong>Your note:</strong> ${esc(sub.note)}</p>
+        <button class="btn ghost small" data-remove="${esc(w.id)}">Remove submission</button>
+      </div>`;
+    } else if (unlocked) {
+      body = `<div class="upload full">
+        <label class="label" for="file-${i}">Upload your project or activity (max 5 MB)</label>
+        <input type="file" id="file-${i}" accept=".pdf,.zip,.png,.jpg,.jpeg,.txt,.py,.ipynb,.js,.html,.css,.md,.docx,.pptx">
+        <label class="label spaced" for="note-${i}">What did you build or learn? (at least 30 characters)</label>
+        <textarea id="note-${i}" rows="3" placeholder="Describe your project, what you used, and what you learned"></textarea>
+        <button class="btn small" data-submit="${esc(w.id)}">Submit for review</button>
+        <p class="upload-err" role="alert"></p>
+      </div>`;
+    } else {
+      body = `<p class="meta full">Submit proof for Step ${i} to unlock this step.</p>`;
+    }
+    const score = w.priority_score != null ? ` · Priority estimate ${w.priority_score}/100` : "";
+    return `
+    <li class="card week ${stateClass}">
+      <h3>Step ${i + 1}: ${esc(w.title)}</h3>
+      <span class="status">${status}</span>
+      <p class="muted full">${esc(w.desc)}</p>
+      <p class="full">${esc(w.project)}</p>
+      <p class="meta full">Estimated time: ${plural(w.est_weeks, "week")}${score}</p>
+      ${body}
+    </li>`;
+  }).join("");
+}
+
+// Submit or remove proof (one listener for every step)
+$("roadmapList").addEventListener("click", (e) => {
+  const submit = e.target.closest("[data-submit]");
+  const remove = e.target.closest("[data-remove]");
+  if (remove) {
+    delete state.subs[remove.dataset.remove];
+    save();
+    refresh();
+    toast("Submission removed.", "info");
+    return;
+  }
+  if (!submit) return;
+  const card = submit.closest(".week");
+  const file = card.querySelector("input[type=file]").files[0];
+  const note = card.querySelector("textarea").value.trim();
+  const err = card.querySelector(".upload-err");
+  if (!file) { err.textContent = "Choose a file to upload."; return; }
+  if (file.size === 0) { err.textContent = "That file is empty. Choose another file."; return; }
+  if (file.size > MAX_FILE) { err.textContent = "The file is larger than 5 MB. Choose a smaller file."; return; }
+  if (note.length < 30) { err.textContent = "Write at least 30 characters about what you built or learned."; return; }
+  // Only the file name, size, and note are saved. The file itself stays on your computer.
+  state.subs[submit.dataset.submit] = { name: file.name, size: file.size, note: note, date: new Date().toLocaleDateString() };
+  save();
+  refresh();
+  toast("Step submitted. Nice work!", "success");
+});
+
+/* ---------- Report download ---------- */
+
+function downloadReport() {
+  const a = state.analysis;
+  const g = a.gap;
+  const lines = [
+    "SKILLPILOT REPORT (demo, based on fictional sample job data)",
+    "Name: " + (a.resume.name || "Student"),
+    "Target career: " + a.career.name,
+    "Match: " + g.match_percent + "% (estimate; a partial match counts as half)",
+    "",
+    "Skills found in resume: " + a.resume.skills.join(", "),
+    "Matched skills: " + (g.matched.map((m) => m.skill).join(", ") || "none"),
+    "Partially matched skills: " + (g.partial.map((m) => m.skill).join(", ") || "none"),
+    "Missing skills: " + (g.missing.map((m) => m.skill).join(", ") || "none"),
+    "",
+    "Skill-upgrade priority estimate (0 to 100). This is not a promise of a job or a salary:"
+  ].concat(a.recommendations.map((r) => `  ${r.rank}. ${r.skill}: ${r.priority_score}/100 (${TIER_LABEL[r.tier]})`))
+   .concat(["", "Roadmap:"])
+   .concat(a.roadmap.map((w, i) => `  Step ${i + 1}: ${w.title} - ${state.subs[w.id] ? "submitted (" + state.subs[w.id].name + ")" : "not submitted"}`));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain" }));
+  link.download = "skillpilot-report.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  toast("Report downloaded.", "success");
+}
+
+/* ---------- Redraw everything ---------- */
+
+function refresh() {
+  updateLocks();
+  if (!isReady()) return;
+  renderHealth();
+  renderAnalyzer();
+  renderRoadmap();
+  updateDashboard();
+  renderFit();
+  renderRecSkills();
+  renderJobs();
+  renderInterview();
+  renderProfile();
+}
+
+/* ---------- 10. History and profile ---------- */
+
+const fmtDate = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+async function saveAnalysis() {
+  const note = $("saveNote") ? $("saveNote").value.trim() : "";
+  try {
+    const saved = await api("/history", {
+      method: "POST", body: { career: $("careerSelect").value, resume_id: state.resumeId, note: note || null }
+    });
+    toast(`Analysis saved: ${saved.career}, ${saved.match_percent}% match.`, "success");
+    if ($("saveNote")) $("saveNote").value = "";
+    loadHistory();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+async function loadHistory() {
+  const box = $("historyList");
+  if (!state.user) { box.innerHTML = `<p class="empty-state">Log in to see your saved analyses.</p>`; return; }
+  try {
+    const data = await api("/history");
+    box.innerHTML = data.history.length ? data.history.map((h) => `
+      <div class="history-item">
+        <div>
+          <strong>${esc(h.career_name)}: ${h.match_percent}% match</strong>
+          <span class="meta"> · ${esc(fmtDate(h.created_at))}</span>
+          <ul class="chips">${chips(h.top_skills)}</ul>
+          ${h.note ? `<p class="meta">Note: ${esc(h.note)}</p>` : ""}
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost small" data-hview="${h.id}">View</button>
+          <button class="btn danger small" data-hdel="${h.id}">Delete</button>
+        </div>
+      </div>`).join("") : `<p class="empty-state">No saved analyses yet.</p>`;
+  } catch (e) {
+    box.innerHTML = `<p class="empty-state">${esc(e.message)}</p>`;
+  }
+}
+
+async function viewHistory(id) {
+  try {
+    const h = await api(`/history/${id}`);
+    const r = h.result;
+    const g = r.gap;
+    const detail = $("historyDetail");
+    detail.hidden = false;
+    detail.innerHTML = `
+      <h3>Saved on ${esc(fmtDate(h.created_at))}: ${esc(r.career.name)}, ${g.match_percent}% match</h3>
+      ${h.note ? `<p class="meta">Note: ${esc(h.note)}</p>` : ""}
+      <span class="label">Matched</span><ul class="chips">${g.matched.length ? chips(g.matched.map((m) => m.skill), "have") : "<li>None</li>"}</ul>
+      <span class="label spaced">Partially matched</span><ul class="chips">${g.partial.length ? chips(g.partial.map((m) => m.skill), "part") : "<li>None</li>"}</ul>
+      <span class="label spaced">Missing</span><ul class="chips">${g.missing.length ? chips(g.missing.map((m) => m.skill), "miss") : "<li>None</li>"}</ul>
+      <h3>Recommended skills at that time</h3>
+      ${r.recommendations.length ? `<ol class="rec-list">${r.recommendations.map(recItem).join("")}</ol>` : "<p>No missing skills.</p>"}
+      <button class="btn ghost small spaced" id="closeDetail" type="button">Close</button>`;
+    detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+async function deleteHistory(id) {
+  if (!confirm("Delete this saved analysis?")) return;
+  try {
+    await api(`/history/${id}`, { method: "DELETE" });
+    $("historyDetail").hidden = true;
+    toast("Saved analysis deleted.", "success");
+    loadHistory();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+$("historyList").addEventListener("click", (e) => {
+  const v = e.target.closest("[data-hview]");
+  const d = e.target.closest("[data-hdel]");
+  if (v) viewHistory(v.dataset.hview);
+  if (d) deleteHistory(d.dataset.hdel);
+});
+$("historyDetail").addEventListener("click", (e) => {
+  if (e.target.closest("#closeDetail")) $("historyDetail").hidden = true;
+});
+$("refreshHistory").addEventListener("click", loadHistory);
+
+// Edit profile (name and career goal) and save it in the database.
+// The email is the login name, so it is shown but cannot be changed here.
+$("profileForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("pfErr");
+  const name = $("pfName").value.trim().replace(/\s+/g, " ");
+  if (name.length < 2) {
+    msg.textContent = "Please enter your name (at least 2 characters).";
+    msg.className = "inline-msg err";
+    $("pfName").focus();
+    return;
+  }
+  try {
+    const goal = $("pfGoal").value;
+    await api(`/profile/${state.user.id}`, { method: "PUT", body: { name: name, career_goal: goal } });
+    state.user.name = name;
+    updateUserCard();
+    msg.textContent = "Profile saved.";
+    msg.className = "inline-msg ok";
+    toast("Profile saved.", "success");
+    $("careerSelect").value = goal;      // the career goal is also the target career
+    await runAnalysis();
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.className = "inline-msg err";
+    toast(err.message, "error");
+  }
+});
+
+/* ---------- 11. Buttons and start-up ---------- */
+
+document.addEventListener("click", (e) => {
+  const careerBtn = e.target.closest("[data-career]");
+  if (careerBtn) {
+    $("careerSelect").value = careerBtn.dataset.career;
+    $("pfGoal").value = careerBtn.dataset.career;
+    changeCareer(false).then(() => showPage("analyzer"));
+    return;
+  }
+  if (e.target.closest("[data-save]")) saveAnalysis();
+  if (e.target.closest("[data-print]")) window.print();
+  if (e.target.closest("[data-report]")) downloadReport();
+  if (e.target.closest("[data-logout]")) logout();
+});
+
+// Reset demo: clear this browser's saved data and reload (the database file is not deleted)
+$("resetBtn").addEventListener("click", () => {
+  try { localStorage.removeItem(storeKey()); } catch (e) { /* ignore */ }
+  location.reload();
+});
+
+// Load this user's previous resume and analysis (if they have one). The person still lands on
+// the Resume Upload page after logging in, but the other pages are already unlocked.
+async function restoreSession() {
+  const saved = readSaved();
+  if (!saved) return;
+  if (saved.subs && typeof saved.subs === "object") state.subs = saved.subs;
+  if (saved.practised && typeof saved.practised === "object") state.practised = saved.practised;
+  if (state.careers.some((c) => c.key === saved.target)) $("careerSelect").value = saved.target;
+  if (typeof saved.text === "string") { $("resumeText").value = saved.text; state.text = saved.text; updateCharCount(); }
+  state.filename = saved.filename || "";
+  if (!saved.resumeId) return;
+
+  state.resumeId = saved.resumeId;
+  try {
+    await runAnalysis();
+    await loadJobs();
+    setScanMsg(`Your last resume is loaded (${plural(state.analysis.resume.skills.length, "skill")} found). Open the Dashboard from the menu, or scan a new resume here.`, "info");
+  } catch (e) {
+    state.resumeId = null;
+    if (e.status === 404 && saved.text) {            // the saved resume no longer exists: scan the text again
+      await scanResume(saved.text, false);
+    }
+  }
+}
+
+/* ---------- 12. Login, sign up and logout ---------- */
+
+// Same rules as the backend (backend/app/auth.py). The backend always checks again,
+// because a browser check alone is never real security.
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const emailMsg = (v) => !v.trim() ? "Please enter your email address."
+  : EMAIL_RE.test(v.trim()) ? "" : "Please enter a valid email address, for example name@example.com.";
+const nameMsg = (v) => {
+  const n = v.trim().split(/\s+/).filter(Boolean).join(" ");
+  return n.length < 2 ? "Please enter your full name (at least 2 characters)." : n.length > 80 ? "Name must be 80 characters or fewer." : "";
+};
+const passMsg = (v) => !v ? "Please enter a password."
+  : v.length < 8 ? "Password must be at least 8 characters long."
+  : (!/[A-Za-z]/.test(v) || !/\d/.test(v)) ? "Password must contain at least one letter and one number." : "";
+
+const AUTH_VIEWS = { login: "viewLogin", signup: "viewSignup", forgot: "viewForgot", reset: "viewReset" };
+
+// Show one of: login, signup, forgot, reset
+function showAuthView(name) {
+  $("authCard").dataset.view = name;
+  Object.keys(AUTH_VIEWS).forEach((v) => {
+    const form = $(AUTH_VIEWS[v]);
+    form.hidden = v !== name;
+    if (v !== name) clearAuthErrors(form);
+  });
+  $("tabLogin").setAttribute("aria-selected", String(name === "login"));
+  $("tabSignup").setAttribute("aria-selected", String(name === "signup"));
+  const first = $(AUTH_VIEWS[name]).querySelector("input");
+  if (first && document.body.classList.contains("auth")) first.focus({ preventScroll: true });
+}
+
+function fieldError(id, message) {
+  if (!$(id + "Err")) return;                 // some inputs (like the "Remember me" checkbox) have no error line
+  $(id + "Err").textContent = message || "";
+  if (message) $(id).setAttribute("aria-invalid", "true"); else $(id).removeAttribute("aria-invalid");
+}
+function clearAuthErrors(form) {
+  form.querySelectorAll("input").forEach((i) => fieldError(i.id, ""));
+  const box = form.querySelector(".a-form-err");
+  if (box) box.textContent = "";
+}
+// Show the messages next to the fields. Returns the id of the first invalid field (or "").
+function applyChecks(list) {
+  let bad = "";
+  list.forEach((c) => { fieldError(c[0], c[1]); if (c[1] && !bad) bad = c[0]; });
+  if (bad) $(bad).focus();
+  return bad;
+}
+function setLoading(buttonId, on) {
+  const b = $(buttonId);
+  b.classList.toggle("loading", on);
+  b.disabled = on;
+  b.setAttribute("aria-busy", String(on));
+}
+
+// Show or hide a password
+document.addEventListener("click", (e) => {
+  const t = e.target.closest(".pw-toggle");
+  if (!t) return;
+  const input = $(t.dataset.for);
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  t.textContent = show ? "Hide" : "Show";
+  t.setAttribute("aria-pressed", String(show));
+  t.setAttribute("aria-label", show ? "Hide password" : "Show password");
+});
+
+// Switch between Log in / Sign up / Forgot password
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-view-btn]");
+  if (b) showAuthView(b.dataset.viewBtn);
+});
+
+// Password strength meter on the sign-up form
+$("suPass").addEventListener("input", () => {
+  const p = $("suPass").value;
+  let score = 0;
+  if (p.length >= 8) score++;
+  if (p.length >= 12) score++;
+  if (/[A-Za-z]/.test(p) && /\d/.test(p)) score++;
+  if (/[^A-Za-z0-9]/.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p))) score++;
+  const names = ["Too weak", "Weak", "Okay", "Good", "Strong"];
+  const colours = ["#b3261e", "#e0561f", "#f59e0b", "#7cb342", "#22a06b"];
+  $("meterBar").style.width = (p ? Math.max(score, 1) * 25 : 0) + "%";
+  $("meterBar").style.background = colours[p ? Math.max(score, 1) : 0];
+  $("meterText").textContent = p ? "Password strength: " + names[p ? Math.max(score, 1) : 0] : "Use 8+ characters with a letter and a number.";
+});
+
+// What is shown once someone is logged in
+function updateUserCard() {
+  const u = state.user;
+  if (!u) return;
+  $("ucName").textContent = u.name || "Signed in";
+  $("ucEmail").textContent = u.email;
+  $("ucAvatar").textContent = (u.name || u.email).split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+}
+
+// The person is logged in: open the app and send them to the Resume Upload page
+async function enterApp(user) {
+  state.user = user;
+  document.body.className = "authed";
+  updateUserCard();
+  await loadCareers();
+  await restoreSession();
+  loadHistory();
+  showPage("start");
+}
+
+// Show the login screen
+function showAuth() {
+  document.body.className = "auth";
+  showAuthView("login");
+  if (localMode) {
+    const n = $("authNotice");
+    n.hidden = false;
+    n.textContent = "Demo mode: the backend is not running, so accounts are saved only in this browser. This is a demonstration, not real server-side security. Start the Python backend for real authentication.";
+  }
+  const flash = takeFlash();
+  if (flash) toast(flash.message, flash.type);
+}
+
+// Log out: end the session on the server, forget the token, and reload (this also clears everything shown on screen)
+async function logout() {
+  try { await api("/auth/logout", { method: "POST" }); } catch (e) { /* the session may already be gone */ }
+  clearToken();
+  setFlash("You have been logged out.", "success");
+  location.reload();
+}
+$("logoutBtn").addEventListener("click", logout);
+
+// ----- Log in
+$("viewLogin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAuthErrors(e.target);
+  const email = $("lgEmail").value.trim(), password = $("lgPass").value;
+  if (applyChecks([["lgEmail", emailMsg(email)], ["lgPass", password ? "" : "Please enter your password."]])) return;
+  setLoading("loginBtn", true);
+  try {
+    const remember = $("lgRemember").checked;
+    const res = await api("/auth/login", { method: "POST", body: { email: email, password: password, remember: remember } });
+    storeToken(res.token, remember);
+    $("lgPass").value = "";
+    toast(`Welcome back, ${res.user.name.split(" ")[0]}!`, "success");
+    await enterApp(res.user);
+  } catch (err) {
+    $("loginError").textContent = err.message;
+    $("lgPass").value = "";
+    $("lgPass").focus();
+  } finally {
+    setLoading("loginBtn", false);
+  }
+});
+
+// ----- Sign up
+$("viewSignup").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAuthErrors(e.target);
+  const name = $("suName").value, email = $("suEmail").value.trim(), password = $("suPass").value, again = $("suPass2").value;
+  if (applyChecks([["suName", nameMsg(name)], ["suEmail", emailMsg(email)], ["suPass", passMsg(password)],
+                   ["suPass2", !again ? "Please confirm your password." : again !== password ? "The two passwords do not match." : ""]])) return;
+  setLoading("signupBtn", true);
+  try {
+    const res = await api("/auth/signup", { method: "POST", body: { name: name.trim(), email: email, password: password } });
+    storeToken(res.token, false);
+    $("suPass").value = ""; $("suPass2").value = "";
+    toast(`Account created. Welcome to SkillPilot, ${res.user.name.split(" ")[0]}!`, "success");
+    await enterApp(res.user);
+  } catch (err) {
+    $("signupError").textContent = err.message;
+  } finally {
+    setLoading("signupBtn", false);
+  }
+});
+
+// ----- Forgot password: ask for a reset code
+$("viewForgot").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAuthErrors(e.target);
+  const email = $("fgEmail").value.trim();
+  if (applyChecks([["fgEmail", emailMsg(email)]])) return;
+  setLoading("forgotBtn", true);
+  try {
+    const res = await api("/auth/forgot", { method: "POST", body: { email: email } });
+    $("rsEmail").value = email;
+    showAuthView("reset");
+    const help = $("resetHelp");
+    help.textContent = res.message + " ";
+    if (res.demo_code) {                                  // demo mode only: there is no email service
+      const code = document.createElement("span");
+      code.className = "demo-code";
+      code.textContent = res.demo_code;
+      help.appendChild(code);
+    }
+    $("rsCode").focus();
+  } catch (err) {
+    $("forgotError").textContent = err.message;
+  } finally {
+    setLoading("forgotBtn", false);
+  }
+});
+
+// ----- Reset password with the code
+$("viewReset").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAuthErrors(e.target);
+  const email = $("rsEmail").value.trim(), code = $("rsCode").value.trim(), password = $("rsPass").value;
+  if (applyChecks([["rsEmail", emailMsg(email)], ["rsCode", code ? "" : "Please enter the reset code."], ["rsPass", passMsg(password)]])) return;
+  setLoading("resetBtnSubmit", true);
+  try {
+    const res = await api("/auth/reset", { method: "POST", body: { email: email, code: code, new_password: password } });
+    $("rsPass").value = ""; $("rsCode").value = "";
+    $("lgEmail").value = email;
+    showAuthView("login");
+    toast(res.message, "success");
+  } catch (err) {
+    $("resetError").textContent = err.message;
+  } finally {
+    setLoading("resetBtnSubmit", false);
+  }
+});
+
+/* ---------- Start-up: login first, then the app ---------- */
+
+async function start() {
+  try { setTheme(localStorage.getItem(THEME_KEY) === "dark"); } catch (e) { setTheme(false); }
+  updateLocks();
+  updateCharCount();
+  try {
+    await api("/health");                 // is the backend running?
+  } catch (e) {
+    if (typeof LocalEngine !== "undefined") enterDemoMode();   // wrong server or no server: use demo mode
+  }
+  if (loadToken()) {                      // already logged in (remembered, or same tab)?
+    try {
+      const me = await api("/auth/me");
+      await enterApp(me.user);
+      return;
+    } catch (e) {
+      clearToken();                       // expired or invalid: show the login screen
+    }
+  }
+  showAuth();
+}
+start();
+
+</script>
+</body>
+</html>
